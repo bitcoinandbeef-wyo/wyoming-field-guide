@@ -85,7 +85,7 @@ void main(){if(w.y<uClip)discard;float k0=smoothstep(7600.,7950.,max(abs(w.x),ab
  if(trl>0.){trl*=(1.-rockA)*smoothstep(.45,.6,near);vec3 dirt=vec3(.21,.165,.118)*T(w.xz/1.3,2.)*(.8+.4*n2);c=mix(c,dirt,trl*.9);c*=1.-.5*prn*trl;n=bumpN(w,n,-prn*trl,.05);}
  if(near>.3){float bl=mix(2.,mix(0.,1.,step(.5,a.b)),step(.45,wet)),e=.012;vec2 u=w.xz/2.3;float h0=T(u,bl).g;vec2 gg=vec2(T(u+vec2(e,0.),bl).g-h0,T(u+vec2(0.,e),bl).g-h0);n=normalize(n-vec3(gg.x,0.,gg.y)*.55*(1.-rockA)*smoothstep(.3,.7,near));}
  if(rockA>.05){vec3 dv=vec3(dot(r3-1.,vec3(.33)),dot(r4-1.,vec3(.33)),dot(r1-1.,vec3(.33)));n=normalize(n+vec3(dv.x,0.,dv.y)*.55*rockA*mid+vec3(dv.z,0.,-dv.x)*.35*rockA*near);}
- float sn=smoothstep(-90.,90.,w.y-uSnow+(n1-.5)*420.+(n2-.5)*90.)*smoothstep(.62,.26,slope+(n2-.5)*.16+(dot(rk,vec3(.33))-1.)*.10);c=mix(c,vec3(.84,.88,.94)*(.94+.06*tf.g),sn);
+ float sn=smoothstep(-90.,90.,w.y-uSnow+(n1-.5)*420.+(n2-.5)*90.)*smoothstep(.50,.20,slope+(n2-.5)*.16+(dot(rk,vec3(.33))-1.)*.10);c=mix(c,vec3(.84,.88,.94)*(.94+.06*tf.g),sn);
  float d=max(0.,dot(n,uSun)),ao=mix(1.,mix(.55,1.25,nm.b),1.-k0);d=mix(d,uSun.y*.75+.1,.18);vec3 amb=mix(uGndC,uSkyC,n.y*.5+.5);
  o=vec4(tone(fog(c*(uSunC*d*sh+amb*min(1.1,ao)*1.15)*mix(1.,ao,.25),w)),1.);}`],
  inst:[`#version 300 es
