@@ -1,0 +1,3 @@
+const fs=require('fs');let src=fs.readFileSync('/root/work/bakem.js','utf8').replace("./animals.js","/root/work/pred.js").replace(/fs\.mkdirSync[^;]*;/,'');src=src.slice(0,src.indexOf("fs.writeFileSync('/root/w/mammals/low.js'"));src+=`
+const p='/root/w/mammals/low.js',t=fs.readFileSync(p,'utf8'),O=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));for(const k in LOW)O[k]=LOW[k];fs.writeFileSync(p,'MAMMESH('+JSON.stringify(O)+',1)');
+const o={};for(const k in HI)o[k]=HI[k][''];fs.writeFileSync('/root/w/mammals/high5.js','MAMMESH('+JSON.stringify(o)+',2)');console.log(sz,Object.keys(O).length);`;eval(src)

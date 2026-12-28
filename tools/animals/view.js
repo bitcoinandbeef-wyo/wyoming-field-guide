@@ -1,0 +1,13 @@
+/* software contact sheet: node view.js fly|'' angle keys... */
+const fs=require('fs');require('./paint.js');const fly=process.argv[2]==='fly',ang=+process.argv[3],ks=process.argv.slice(4),Q=420,C=5,R=Math.ceil(ks.length/C),im=Buffer.alloc(Q*C*Q*R*3,96);
+ks.forEach((k,n)=>{const m=new Mesh(1,2);birdModel(m,k,fly);const p=m.p,cnt=p.length/14;let T=null;try{T=fs.readFileSync('/root/work/pl/'+k+'.rgb')}catch(e){}
+ const el=fly?(process.env.EL!==undefined?+process.env.EL:.7):+(process.env.EL||.12),ca=Math.cos(ang),sa=Math.sin(ang),ce=Math.cos(el),se=Math.sin(el),pr=(x,y,z)=>{const X=x*ca-z*sa,Z=x*sa+z*ca;return[X,y*ce-Z*se,y*se+Z*ce]};
+ let lo=[9,9],hi=[-9,-9];const S=[];for(let i=0;i<cnt;i++){const o=i*14,q=pr(p[o],p[o+1],p[o+2]);S.push(q);for(let a=0;a<2;a++){lo[a]=Math.min(lo[a],q[a]);hi[a]=Math.max(hi[a],q[a])}}
+ const sc=(Q-24)/Math.max(hi[0]-lo[0],hi[1]-lo[1]),ox=Q/2-(lo[0]+hi[0])/2*sc,oy=Q/2+(lo[1]+hi[1])/2*sc,zb=new Float32Array(Q*Q).fill(-1e9),gx=(n%C)*Q,gy=Math.floor(n/C)*Q,Lt=V.norm([-.5,.75,.6]);
+ for(let i=0;i<cnt;i+=3){const v=[0,1,2].map(a=>{const s=S[i+a];return[s[0]*sc+ox,oy-s[1]*sc,s[2]]}),A=(v[1][0]-v[0][0])*(v[2][1]-v[0][1])-(v[2][0]-v[0][0])*(v[1][1]-v[0][1]);if(Math.abs(A)<1e-6)continue;const part=p[i*14+9];
+  const x0=Math.max(0,Math.floor(Math.min(v[0][0],v[1][0],v[2][0]))),x1=Math.min(Q-1,Math.ceil(Math.max(v[0][0],v[1][0],v[2][0]))),y0=Math.max(0,Math.floor(Math.min(v[0][1],v[1][1],v[2][1]))),y1=Math.min(Q-1,Math.ceil(Math.max(v[0][1],v[1][1],v[2][1])));
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const w1=((x-v[0][0])*(v[2][1]-v[0][1])-(v[2][0]-v[0][0])*(y-v[0][1]))/A,w2=((v[1][0]-v[0][0])*(y-v[0][1])-(x-v[0][0])*(v[1][1]-v[0][1]))/A,w0=1-w1-w2;if(w0<-.001||w1<-.001||w2<-.001)continue;const z=v[0][2]*w0+v[1][2]*w1+v[2][2]*w2;if(z<=zb[y*Q+x])continue;
+   const I=q=>p[i*14+q]*w0+p[(i+1)*14+q]*w1+p[(i+2)*14+q]*w2;let nn=pr(I(3),I(4),I(5));nn=V.norm(nn);if(part===10&&nn[2]<0)continue;if(nn[2]<0)nn=V.mul(nn,-1);
+   let c=[I(6),I(7),I(8)];if(part===7||part===10){if(T){const U=q=>{const e=(i+q)*14;return[(p[e+10]*65280+p[e+11]*255)/65535,(p[e+12]*256+p[e+13]*255)/65535]},a=U(0),b=U(1),d=U(2),tx=Math.min(1023,(a[0]*w0+b[0]*w1+d[0]*w2)*1024|0),ty=Math.min(1023,(a[1]*w0+b[1]*w1+d[1]*w2)*1024|0),o=(ty*1024+tx)*3;c=[T[o],T[o+1],T[o+2]]}else c=[190,185,178]}
+   zb[y*Q+x]=z;const d=Math.max(0,V.dot(nn,Lt)),h=Math.pow(Math.max(0,V.dot(nn,V.norm(V.add(Lt,[0,0,1])))),part===9?60:20)*(part===9?200:part===8?50:0),l=.42+.12*nn[1]+.62*d,o=((gy+y)*Q*C+gx+x)*3;for(let q=0;q<3;q++)im[o+q]=Math.min(255,c[q]*l+h)}}});
+fs.writeFileSync('/tmp/v.ppm',Buffer.concat([Buffer.from(`P6 ${Q*C} ${Q*R} 255\n`),im]));

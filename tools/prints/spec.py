@@ -1,0 +1,41 @@
+from feet import *
+# k:(front fn, front L,W, hind fn, hind L,W) typical adult, inches
+F={
+'elk':(lambda:hoof('elk',4.3,3.5),4.3,3.5,lambda:hoof('elk',3.8,3.0),3.8,3.0),
+'muledeer':(lambda:hoof('deer',3.2,2.4,pad=.30),3.2,2.4,lambda:hoof('deer',2.9,2.1,dew=.30),2.9,2.1),
+'pronghorn':(lambda:hoof('pronghorn',3.0,2.1,pad=.36),3.0,2.1,lambda:hoof('pronghorn',2.7,1.9,pad=.36),2.7,1.9),
+'moose':(lambda:hoof('moose',5.8,4.6,dew=.26,pad=.42),5.8,4.6,lambda:hoof('moose',5.3,4.0,dew=.26,pad=.42),5.3,4.0),
+'bison':(lambda:hoof('bison',5.4,5.2),5.4,5.2,lambda:hoof('bison',5.0,4.5),5.0,4.5),
+'bighorn':(lambda:hoof('bighorn',3.1,2.4),3.1,2.4,lambda:hoof('bighorn',2.8,2.0),2.8,2.0),
+'mtngoat':(lambda:hoof('mtngoat',3.2,2.8),3.2,2.8,lambda:hoof('mtngoat',2.9,2.5),2.9,2.5),
+'blackbear':(lambda:bear(4.8,4.3,0,0),4.8,4.3,lambda:bear(6.6,4.0,1,0),6.6,4.0),
+'grizzly':(lambda:bear(6.2,5.6,0,1),6.2,5.6,lambda:bear(9.4,5.6,1,1),9.4,5.6),
+'cougar':(lambda:cat(3.4,3.5),3.4,3.5,lambda:cat(3.1,3.1,1),3.1,3.1),
+'wolf':(lambda:canid(4.6,3.9),4.6,3.9,lambda:canid(4.1,3.4,1),4.1,3.4),
+'coyote':(lambda:canid(2.6,2.1,coy=1),2.6,2.1,lambda:canid(2.25,1.7,1,coy=1),2.25,1.7),
+'redfox':(lambda:canid(2.2,1.75,fox=1),2.2,1.75,lambda:canid(2.0,1.5,1,fox=1),2.0,1.5),
+'bobcat':(lambda:cat(1.9,1.9),1.9,1.9,lambda:cat(1.8,1.75,1),1.8,1.75),
+'hare':(lambda:harefoot(2.1,1.5,0),2.1,1.5,lambda:harefoot(4.7,3.1,1,spread=1),4.7,3.1),
+'jackrabbit':(lambda:harefoot(2.6,1.7,0),2.6,1.7,lambda:harefoot(5.0,2.3,1,spread=.2),5.0,2.3),
+'cottontail':(lambda:harefoot(1.25,.95,0),1.25,.95,lambda:harefoot(2.6,1.25,1),2.6,1.25),
+'pika':(lambda:harefoot(.75,.62,0,pads=1),.75,.62,lambda:harefoot(1.0,.65,1,pads=1),1.0,.65),
+'marmot':(lambda:rodent(2.0,1.5,0,cl=.17,fat=1.15),2.0,1.5,lambda:rodent(2.4,1.7,1,cl=.13,fat=1.15,heel=.35),2.4,1.7),
+'uintags':(lambda:rodent(1.1,.75,0,cl=.24,fat=.95),1.1,.75,lambda:rodent(1.3,.9,1,cl=.16,fat=.95,heel=.15),1.3,.9),
+'goldengs':(lambda:rodent(1.0,.7,0,cl=.20,fat=.95),1.0,.7,lambda:rodent(1.2,.85,1,cl=.14,fat=.95,heel=.1),1.2,.85),
+'chipmunk':(lambda:rodent(.5,.42,0,cl=.10,fat=.95),.5,.42,lambda:rodent(.7,.6,1,cl=.09,fat=.95),.7,.6),
+'redsquirrel':(lambda:rodent(1.1,.75,0,cl=.15,fat=.9,tl=1.1),1.1,.75,lambda:rodent(1.6,.95,1,cl=.12,fat=.9,heel=.75,tl=1.05),1.6,.95),
+'beaver':(lambda:beaver(2.8,2.6,0),2.8,2.6,lambda:beaver(6.0,4.6,1),6.0,4.6),
+'muskrat':(lambda:mus(1.2,1.2,0),1.2,1.2,lambda:mus(2.6,2.1,1),2.6,2.1),
+'porcupine':(lambda:porky(2.7,1.5,0),2.7,1.5,lambda:porky(3.4,1.75,1),3.4,1.75),
+'deermouse':(lambda:rodent(.27,.27,0,cl=.08,fat=1.0,splay=1.4),.27,.27,lambda:rodent(.36,.32,1,cl=.07,fat=1.0,splay=1.15),.36,.32),
+'marten':(lambda:marten(1.8,1.7,0),1.8,1.7,lambda:marten(1.8,1.6,1),1.8,1.6),
+'badger':(lambda:badger(3.5,2.2,0),3.5,2.2,lambda:badger(2.5,1.8,1),2.5,1.8),
+}
+# trails: how the feet fall. step = from one print to the next (walk) or group to group (hop), in; wide = trail width, in
+T={
+'elk':('walk',27,7),'muledeer':('walk',20,6),'pronghorn':('walk',21,6),'moose':('walk',36,9),'bison':('walk',25,12),'bighorn':('walk',18,7),'mtngoat':('walk',16,7.5),
+'blackbear':('over',21,10),'grizzly':('over',26,14),'cougar':('walk',24,6),'wolf':('walk',27,5.5),'coyote':('walk',16,3.6),'redfox':('walk',13,2.6),'bobcat':('walk',11,4),
+'hare':('rabbit',30,8),'jackrabbit':('rabbit',48,7),'cottontail':('rabbit',20,4),'pika':('rabbit',10,2.6),
+'marmot':('over',9,5.5),'uintags':('bound',16,3.4),'goldengs':('bound',14,3),'chipmunk':('bound',9,2.0),'redsquirrel':('bound',20,3.8),
+'beaver':('drag',7,9),'muskrat':('tail',4,4),'porcupine':('waddle',7,7.5),'deermouse':('mtail',5,1.45),'marten':('pairs',24,3.4),'badger':('waddle',8,6.5)}
+TOE=dict(porcupine=-18,badger=-16,beaver=-14,grizzly=-9,blackbear=-9,marmot=4,bison=6,mtngoat=4,muskrat=-6)
