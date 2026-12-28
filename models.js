@@ -99,11 +99,12 @@ function blade(m,o,dir,up,L,W,c,spec,part,segs){
   m.tri(o,V.mad(q,z,-w),e,c,part,up);m.tri(o,e,V.mad(q,z,w),shade(c,.88),part,up);return}
  const teeth=spec.teeth&&m.d>1,seg=segs||(m.d>1?(teeth?12:7):(L>.12?3:2)),f=PROFILE[spec.s||'lance'];
  const side=V.norm(V.cross(dir,up)),dr=spec.droop||0,fold=spec.fold??.25,c2=shade(c,.88),under=spec.under;
+ const G=spec.grad,cf=(cc,tt)=>{if(!G)return cc;let x=shade(cc,G[0]+(G[1]-G[0])*tt);if(spec.gc)x=mixc(spec.gc,x,Math.min(1,tt/(spec.gl||.45)));return x};
  let P=null;
  for(let i=0;i<=seg;i++){const t=i/seg;let w=f(Math.min(1,t))*W/2;if(teeth&&i>0&&i<seg)w*=i%2?1.08:.86;
   if(spec.wave)w*=1+.18*Math.sin(t*22);
-  const q=V.mad(V.mad(o,dir,L*t),[0,-1,0],dr*L*t*t),l=V.mad(V.mad(q,side,-w),up,w*fold),r=V.mad(V.mad(q,side,w),up,w*fold);
-  if(P){const nl=V.norm(V.add(up,V.mul(side,fold*.9))),nr=V.norm(V.add(up,V.mul(side,-fold*.9))),t0=(i-1)/seg,Ly=pic?pic+32:0,k=x=>.5+(x-.5)*.88,hw=(a,b)=>Math.min(.5,Math.hypot(...V.sub(a,b))/Math.max(W,1e-6)),q4=(A,B,C,D,cc,n,s)=>{const h0=.5+s*hw(A,B),h1=.5+s*hw(C,D);const e=[[A,s<0?h0:.5,t0],[B,s<0?.5:h0,t0],[C,s<0?.5:h1,t],[D,s<0?h1:.5,t]];for(const z of[0,1,2,0,2,3])m.v(e[z][0],n,cc,part,k(e[z][1]),k(e[z][2]),Ly,1)};
+  let q=V.mad(V.mad(o,dir,L*t),[0,-1,0],dr*L*t*t);if(spec.arch||spec.rec)q=V.mad(q,up,L*((spec.arch||0)*Math.sin(Math.PI*t)-(spec.rec||0)*t*t*t));const l=V.mad(V.mad(q,side,-w),up,w*fold),r=V.mad(V.mad(q,side,w),up,w*fold);
+  if(P){const nl=V.norm(V.add(up,V.mul(side,fold*.9))),nr=V.norm(V.add(up,V.mul(side,-fold*.9))),t0=(i-1)/seg,Ly=pic?pic+32:0,k=x=>.5+(x-.5)*.88,hw=(a,b)=>Math.min(.5,Math.hypot(...V.sub(a,b))/Math.max(W,1e-6)),q4=(A,B,C,D,cc,n,s)=>{const h0=.5+s*hw(A,B),h1=.5+s*hw(C,D);const e=[[A,s<0?h0:.5,t0],[B,s<0?.5:h0,t0],[C,s<0?.5:h1,t],[D,s<0?h1:.5,t]];for(const z of[0,1,2,0,2,3])m.v(e[z][0],n,cf(cc,z<2?t0:t),part,k(e[z][1]),k(e[z][2]),Ly,1)};
    q4(P[0],P[1],q,l,c,nl,-1);q4(P[1],P[2],r,q,c2,nr,1)}
   P=[l,q,r]}
  if(spec.tip3){for(const s of[-1,0,1]){const q=V.mad(V.mad(o,dir,L),side,s*W*.33);m.tri(V.mad(q,side,-W*.16),V.mad(q,side,W*.16),V.mad(q,dir,L*.16),c,part,up)}}
@@ -113,12 +114,15 @@ function flower(m,o,dir,f,scale=1,part=2){
  const[d,s,u]=m.frame(dir),n=f.n||5,L=f.l*scale,W=(f.w||f.l*.6)*scale,cup=f.cup??.25,a0=m.r()*TAU;
  if((m.d<2&&L<.011&&!f.keep)||(L<.0046&&!f.keep)||m.lite){if(f.cc&&f.cr>.005)m.ball(V.mad(o,d,f.cr*(f.ch||.3)*scale),f.cr*scale,f.cr*(f.cy||.7)*scale,f.cr*scale,f.cc,part,4); /* tiny flowers: a few triangles */
   const c=hex(f.c),q=m.lite?(L<.008?2:Math.min(n,5)):Math.min(n,m.d>1?5:4);for(let i=0;i<q;i++){const a=a0+i/q*TAU,b=a+TAU/q*.8;const e=x=>V.mad(V.mad(V.mad(o,s,Math.cos(x)*L*1.15),u,Math.sin(x)*L*1.15),d,L*.4);m.tri(o,e(a),e(b),shade(c,m.R(.9,1.1)),part,V.norm(V.add(d,[0,.6,0])))}return}
- for(let i=0;i<n;i++){const a=a0+i/n*TAU,out=V.add(V.mul(s,Math.cos(a)),V.mul(u,Math.sin(a)));
+ for(let i=0;i<n;i++){const a=a0+i/n*TAU+m.R(-.05,.05),out=V.add(V.mul(s,Math.cos(a)),V.mul(u,Math.sin(a)));
   const pd=V.norm(V.add(V.mul(out,Math.cos(cup*1.5)),V.mul(d,Math.sin(cup*1.5)))),pu=V.norm(V.sub(d,V.mul(pd,V.dot(d,pd)-.001)));
-  const sp={s:f.s||'petal',fold:.15,droop:0};
-  blade(m,V.mad(o,out,(f.cr||0)*scale*.7),pd,pu,L,W,shade(f.c2&&i%2?f.c2:f.c,m.R(.94,1.06)),sp,part,m.d>1?6:3);
+  const sp={s:f.s||'petal',fold:f.fold??.15,droop:0,arch:(f.arch??.10)*m.R(.6,1.4),rec:(f.rec??.12)*m.R(.5,1.5),grad:f.grad||[.78,1.07],gc:f.gc,gl:f.gl};
+  blade(m,V.mad(o,out,(f.cr||0)*scale*.7),pd,pu,L*m.R(.93,1.06),W,shade(f.c2&&i%2?f.c2:f.c,m.R(.94,1.06)),sp,part,m.d>1?6:3);
   if(f.base)blade(m,V.mad(V.mad(o,out,(f.cr||0)*scale*.7),pu,.0015*scale),pd,pu,L*.38,W*.62,hex(f.base),sp,part,2);}
  if(f.cc)m.ball(V.mad(o,d,(f.ch||.3)*(f.cr||L*.25)*scale),(f.cr||f.l*.22)*scale,(f.cr||f.l*.22)*scale*(f.cy||.7),(f.cr||f.l*.22)*scale,f.cc,part,m.d>1?9:5);
+ if(m.d>1){
+  if(f.cc&&(f.cr||0)>=.007){const R=f.cr*scale,c0=V.mad(o,d,(f.ch||.3)*R),q=Math.min(60,Math.round(R*3200));for(let i=0;i<q;i++){const y=(i+.5)/q,a=i*2.4,k=Math.sqrt(1-y*y*.7),p=V.mad(V.mad(V.mad(c0,s,Math.cos(a)*k*R*.95),u,Math.sin(a)*k*R*.95),d,y*R*(f.cy||.7)*.95);m.ball(p,R*.13,R*.13,R*.13,shade(f.cc,m.R(.72,1.2)),part,4)}}
+  if(!f.nocal&&L>.006){const head=n>=11,ns=head?Math.min(16,n):Math.min(5,n),sl=head?(f.cr||L*.3)*scale*1.5:L*.36,sc=f.calc||'#6f8f4a',o2=head?V.mad(o,d,-(f.cr||L*.3)*scale*.35):o;for(let i=0;i<ns;i++){const a=a0+(i+.5)/ns*TAU,out=V.add(V.mul(s,Math.cos(a)),V.mul(u,Math.sin(a))),pd=V.norm(V.add(V.mul(out,head?.75:.85),V.mul(d,head?.55:-.3-cup*.5))),pu=V.norm(V.sub(V.mul(d,-1),V.mul(pd,V.dot(V.mul(d,-1),pd)-.001)));blade(m,o2,pd,pu,sl,sl*(head?.38:.42),shade(sc,m.R(.85,1.1)),{s:'lance',fold:.25},part,2)}}}
  if(f.st){for(let i=0;i<f.st;i++){const a=m.r()*TAU,e=V.mad(V.mad(V.mad(o,d,L*(f.stl||.7)),s,Math.cos(a)*L*.25),u,Math.sin(a)*L*.25);m.tube(o,e,L*.015,L*.012,f.stc||'#e8d27a',part,3);if(m.d>1)m.ball(e,L*.05,L*.05,L*.05,shade(f.stc||'#d9b23a',.85),part,4)}}
 }
 /* A fruit. f: {t type, r radius, c colour, cal calyx colour} */
