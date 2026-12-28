@@ -104,9 +104,9 @@ void main(){int part=int(c.a*255.+.5);prt=part;lay=floor(t.z+.5);tc=vec2(t.x,255
  if(part==5||part==6||part==10){float s=q.x<0.?-1.:1.;float a=uFlap*s*smoothstep(0.,1.,abs(q.x)*3.);float cs=cos(a),sn=sin(a);q=vec3(q.x*cs-0.*sn,q.y+abs(q.x)*sin(uFlap),q.z);}
  float cb=cos(uBank),sb=sin(uBank);q=vec3(q.x*cb-q.y*sb,q.x*sb+q.y*cb,q.z);
  float cs=cos(iR.x),sn=sin(iR.x);q=vec3(q.x*cs+q.z*sn,q.y,-q.x*sn+q.z*cs)*iP.w;N=vec3(m.x*cs+m.z*sn,m.y,-m.x*sn+m.z*cs);
- vec3 W=q+iP.xyz;float k=clamp(p.y/max(uH,.01),0.,1.2);k*=k;float ph=dot(iP.xz,vec2(.13,.17));W.xz+=vec2(sin(uTime*1.3+ph)+.4*sin(uTime*3.1+ph*3.+p.y*4./max(uH,.05)),.6*cos(uTime*1.1+ph))*uSway*k*iP.w;
+ vec3 W=q+iP.xyz;float k=clamp(p.y/max(uH,.01),0.,1.2);k*=k;float ph=dot(iP.xz,vec2(.13,.17));float gu=.5+.5*sin(dot(iP.xz,vec2(.8,.6))*.045-uTime*.9+sin(dot(iP.xz,vec2(-.6,.8))*.03+uTime*.13)*2.5);gu*=gu;W.xz+=(vec2(sin(uTime*1.3+ph)+.4*sin(uTime*3.1+ph*3.+p.y*4./max(uH,.05)),.6*cos(uTime*1.1+ph))*(.45+.9*gu)+vec2(.8,.6)*gu*1.6)*uSway*k*iP.w;
  if(lay>.5&&lay<32.5)W+=vec3(sin(uTime*2.3+p.x*3.+ph),sin(uTime*2.9+p.z*3.),cos(uTime*2.1+p.y*2.))*uSway*.16*(1.-tc.y);
- w=W;col=c.rgb;if(part==1)col=mix(col,uFall*(.75+.5*dot(c.rgb,vec3(.33))),uSea.w);col=pow(col,vec3(2.2))*iR.y;if(part==1||part==4){float l=dot(col,vec3(.3,.59,.11));col=mix(vec3(l),col,mix(.70,.92,uSea.w))*mix(.50,.82,uSea.w)*(uBark<-1.5?1.35:1.);}gl_Position=uVP*vec4(W,1.);}`,
+ w=W;col=c.rgb;if(part==1)col=mix(col,uFall*(.75+.5*dot(c.rgb,vec3(.33))),uSea.w);col=pow(col,vec3(2.2))*iR.y;if(part==2){/* petals: keep their colour in full sun instead of bleaching to white */float pl=dot(col,vec3(.3,.59,.11));col=max(vec3(0.),mix(vec3(pl),col,1.4))*.78;}if(part==1||part==4){float l=dot(col,vec3(.3,.59,.11));col=mix(vec3(l),col,mix(.70,.92,uSea.w))*mix(.50,.82,uSea.w)*(uBark<-1.5?1.35:1.);}gl_Position=uVP*vec4(W,1.);}`,
 `#version 300 es
 precision highp float;precision highp sampler2DShadow;precision highp sampler2DArray;in vec3 w;in vec3 N;in vec3 col;in vec3 lp;in vec3 ln;in vec2 tc;flat in float lay;flat in int prt;in float ao;in float fsh;in float fln;out vec4 o;uniform sampler2DArray uLeaf,uMat;uniform sampler2D uPlum;uniform float uSnowC,uGlow,uBark,uBS,uAlb;uniform vec4 uFur;
 float fh3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
@@ -115,7 +115,7 @@ vec2 strand(vec3 g,float s){vec3 i=floor(g),f=fract(g);float r=fh3(i),r2=fh3(i+1
 void main(){if(w.y<uClip)discard;vec3 n=normalize(N);vec3 v=normalize(uEye-w);float leafy=prt>=1&&prt<=4?1.:0.,al=1.,gl=0.;vec3 c0=col;
  if(lay>.5){float l=mod(lay-1.,32.);vec4 t=texture(uLeaf,vec3(tc,l),-.7);c0*=l>12.5&&l<13.5?mix(vec3(1.),t.rgb*2.16,.55)*1.12:t.rgb*2.16*(l>8.5&&l<12.5?.80:1.);n=normalize(n+(dot(t.rgb,vec3(.33))-.46)*vec3(uSun.x,.6,uSun.z)*.9);if(lay<32.5){al=uAlb>.5?step(.42,t.a):clamp((t.a-.45)/max(fwidth(t.a),.06)+.5,0.,1.);if(al<.08)discard;}else n=normalize(bumpN(w,n,dot(t.rgb,vec3(.33)),.0009));gl=.10;}
  else if(uBark>=0.&&prt==0){vec3 a=abs(ln);vec3 q=lp/uBS;vec3 t=(a.x>a.z?texture(uMat,vec3(q.zy,uBark)):texture(uMat,vec3(q.xy,uBark))).rgb;if(a.y>.8)t=texture(uMat,vec3(q.xz,uBark)).rgb;t*=2.28;c0*=pow(t,vec3(1.5));n=bumpN(w,n,dot(t,vec3(.33)),.004*uBS);}
- else if(prt>=7){if(prt==7||prt==10){if(prt==10&&dot(n,v)<0.)discard;vec3 t=texture(uPlum,tc,-.6).rgb;c0=pow(t,vec3(2.2))*.62;n=bumpN(w,n,dot(t,vec3(.3,.59,.11)),.0022);gl=.07+.09*pow(1.-max(0.,dot(n,v)),3.);}else if(prt==11&&uFur.y>0.){
+ else if(prt>=7){if(prt==7||prt==10){if(prt==10&&dot(n,v)<0.)discard;vec3 t=texture(uPlum,tc,-.6).rgb;c0=pow(t,vec3(2.2))*.46;c0=mix(vec3(dot(c0,vec3(.3,.59,.11))),c0,1.12);n=bumpN(w,n,dot(t,vec3(.3,.59,.11)),.0022);gl=.07+.09*pow(1.-max(0.,dot(n,v)),3.);}else if(prt==11&&uFur.y>0.){
   /* hairs lie along the body: cells are long from nose to tail and fine across */
   vec3 a=abs(ln);vec3 g=a.y>a.x?vec3(lp.x,lp.z*.16,lp.y):vec3(lp.y,lp.z*.16,lp.x);float px=length(fwidth(lp));float dn=1./max(.0016*uBS,px*.9);float lod=log2(dn),l0=floor(lod),lf=lod-l0;
   g.xy+=(texture(uMat,vec3(g.xy*9./uBS,4.)).rg-.2)*.012*uBS;vec3 g1=g*exp2(l0+1.),g2=g*exp2(l0);g1.x+=fh3(vec3(floor(g1.y),7.,floor(g1.z)))*.9;g2.x+=fh3(vec3(floor(g2.y),7.,floor(g2.z)))*.9;g1.y+=fh3(vec3(floor(g1.x),3.,floor(g1.z)))*.9;g2.y+=fh3(vec3(floor(g2.x),3.,floor(g2.z)))*.9;vec2 h0=strand(g1,fsh),h1=strand(g2,fsh);vec2 hh=mix(h1,h0,lf);
@@ -151,11 +151,11 @@ void main(){float st=2.*uR/float(uN);vec2 g=vec2(gl_InstanceID%uN,gl_InstanceID/
  if(uTgt.w>0.){vec2 a0=uEye.xz,b0=uTgt.xy,ab=b0-a0;float tt=clamp(dot(x-a0,ab)/max(dot(ab,ab),.01),0.,1.);float q=length(x-a0-ab*tt);sz*=mix(uTgt.z,1.,smoothstep(.35,1.5,q));}
  if(dist<60.)for(int i=0;i<uTrkN;i++){vec4 sg=uTrk[i];vec2 ab=sg.zw-sg.xy,rel=x-sg.xy;float tt=clamp(dot(rel,ab)/max(dot(ab,ab),.01),0.,1.);sz*=smoothstep(uTrkP[i].w*.5,uTrkP[i].w*1.5,length(rel-ab*tt));}
  if(r2>den*1.25+.03||a.g>.9||abs(x.x)>7560.||abs(x.y)>7560.||y>uSnow-6.+r1*20.||sz<.01){gl_Position=vec4(2.,2.,2.,1.);return;}
- float an=r1*6.283;vec3 q=vec3(p.x*cos(an)+p.z*sin(an),p.y,-p.x*sin(an)+p.z*cos(an))*vec3(1.1,1.,1.1);float wv=sin(uTime*1.6+x.x*.35+x.y*.22)*.13+.05*sin(uTime*4.+x.x*2.);q.xz+=vec2(wv,wv*.5)*p.y*p.y;
- w=vec3(x.x,y-.01,x.y)+q*sz;t=p.y;float gn=clamp(uGreen*(.25+.85*a.r)+(r3-.5)*.55,0.,1.);vec3 gr=mix(vec3(.27,.215,.115),mix(vec3(.072,.105,.028),vec3(.115,.14,.048),r1),gn)*mix(.8,1.2,h1(floor(c*.13)));col=gr*(.72+.5*r2);gl_Position=uVP*vec4(w,1.);}`,
+ float an=r1*6.283;vec3 q=vec3(p.x*cos(an)+p.z*sin(an),p.y,-p.x*sin(an)+p.z*cos(an))*vec3(1.1,1.,1.1);vec2 wd=vec2(.8,.6);float gust=.5+.5*sin(dot(x,wd)*.045-uTime*.9+sin(dot(x,vec2(-.6,.8))*.03+uTime*.13)*2.5);gust*=gust;gust=gust*.75+.25*(.5+.5*sin(dot(x,wd)*.21-uTime*1.9+r1*2.));float wv=(.05+.40*gust)*(1.+.35*sin(uTime*5.+x.x*2.3+x.y*1.7)+.2*sin(uTime*8.3+r1*40.));q.xz+=wd*wv*p.y*p.y;q.y-=wv*wv*.45*p.y*p.y;
+ w=vec3(x.x,y-.01,x.y)+q*sz;t=p.y;float gn=clamp(uGreen*(.25+.85*a.r)+(r3-.5)*.55,0.,1.);vec3 gr=mix(vec3(.27,.215,.115),mix(vec3(.072,.105,.028),vec3(.115,.14,.048),r1),gn)*mix(.8,1.2,h1(floor(c*.13)));col=gr*(.72+.5*r2)*(1.+.25*gust*min(1.,p.y));if(uvk.z>1.5)col=mix(col,vec3(.40,.32,.17)*(.8+.5*r2),.85);gl_Position=uVP*vec4(w,1.);}`,
 `#version 300 es
 precision highp float;precision highp sampler2DShadow;precision highp sampler2DArray;in vec3 w;in vec3 col;in float t;in vec2 tc;flat in float kind;out vec4 o;uniform sampler2DArray uLeaf;${LIGHT}
-void main(){vec3 c=col;float al=1.;if(kind>.5){vec4 x=texture(uLeaf,vec3(tc.x,1.-tc.y,8.));al=clamp((x.a-.42)/max(fwidth(x.a),.08)+.5,0.,1.);if(al<.1)discard;c*=x.rgb*1.9;}
+void main(){vec3 c=col;float al=1.;if(kind>.5&&kind<1.5){vec4 x=texture(uLeaf,vec3(tc.x,1.-tc.y,8.));al=clamp((x.a-.42)/max(fwidth(x.a),.08)+.5,0.,1.);if(al<.1)discard;c*=x.rgb*1.9;}
  float sh=shadow(w,vec3(0,1,0));vec3 v=normalize(uEye-w);float tr=pow(max(0.,dot(-v,uSun)),3.)*.7;float ao=.30+.85*min(1.,t);o=vec4(tone(fog(c*ao*(uSunC*(max(0.,uSun.y)*.80+.12+tr)*sh+uSkyC*.95),w)),al);}`],
  sky:[`#version 300 es
 precision highp float;out vec2 u;void main(){u=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(u,.99999,1.);}`,
@@ -248,7 +248,9 @@ function buildGrass(){const gl=GL.gl;
  /* grass: blades and photographed clumps near you, clumps alone farther off. Vertex: x y z, u v kind */
  const clump=G=>{for(const a of[0,2.1]){const c=Math.cos(a)*.95,z=Math.sin(a)*.95;for(const[x,y]of[[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]])G.push(x*c,y*1.12,x*z,x*.5+.5,y,1)}};
  const G=[],r=rng(5);clump(G);for(let i=0;i<6;i++){const a=i*2.4+.4,x=Math.cos(a)*.5*r(),z=Math.sin(a)*.5*r(),l=.12+r()*.34,w=.012,h=.8+r()*.75,sx=-Math.sin(a)*w,sz=Math.cos(a)*w,P=t=>[x+Math.cos(a)*l*t*t,h*t*(1-.18*t),z+Math.sin(a)*l*t*t],W=[1,.85,.5];
-  for(let k=0;k<3;k++){const p=P(k/3),q=P((k+1)/3),a0=W[k],b0=W[k+1]||0,V4=(o,s,e)=>[o[0]+sx*s*e,o[1],o[2]+sz*s*e,0,0,0];G.push(...V4(p,-1,a0),...V4(p,1,a0),...V4(q,1,b0));if(b0)G.push(...V4(p,-1,a0),...V4(q,1,b0),...V4(q,-1,b0))}}
+  for(let k=0;k<3;k++){const p=P(k/3),q=P((k+1)/3),a0=W[k],b0=W[k+1]||0,V4=(o,s,e)=>[o[0]+sx*s*e,o[1],o[2]+sz*s*e,0,0,0];G.push(...V4(p,-1,a0),...V4(p,1,a0),...V4(q,1,b0));if(b0)G.push(...V4(p,-1,a0),...V4(q,1,b0),...V4(q,-1,b0))}
+  if(i%3===0){/* a flowering stalk with a seed head */const hh=h*1.22,S=t=>[x+Math.cos(a)*l*.6*t*t,hh*t,z+Math.sin(a)*l*.6*t*t],e=.006;for(let k=0;k<3;k++){const p=S(k/3),q=S((k+1)/3);G.push(p[0]-sx/w*e,p[1],p[2]-sz/w*e,0,0,2,p[0]+sx/w*e,p[1],p[2]+sz/w*e,0,0,2,q[0],q[1],q[2],0,0,2)}
+   for(let k=0;k<7;k++){const t=.74+k*.04,p=S(t),sd=k%2?1:-1,o=.05*(1-k/9);G.push(p[0],p[1],p[2],0,0,2,p[0]+sx/w*o*sd,p[1]+.05,p[2]+sz/w*o*sd,0,0,2,p[0]+sx/w*o*sd*.3,p[1]+.085,p[2]+sz/w*o*sd*.3,0,0,2)}}}
  const gm=G=>{const v=gl.createVertexArray();gl.bindVertexArray(v);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(G),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);gl.bindVertexArray(null);return v};
  GL.gn=G.length/6;GL.gv=gm(G);const G2=[];clump(G2);GL.gn2=G2.length/6;GL.gv2=gm(G2);
 }
@@ -256,11 +258,11 @@ function buildGrass(){const gl=GL.gl;
 GL.mesh={};GL.budget=0;
 function getMesh(key,detail,view,force){
  const id=key+'|'+detail+'|'+(view||'');let m=GL.mesh[id];if(m)return m;if(!force&&GL.budget<=0)return null;GL.budget--;
- const gl=GL.gl,p=makeMesh(key,detail,view),n=p.length/14,b=new ArrayBuffer(n*24),f=new Float32Array(b),s=new Int8Array(b),u=new Uint8Array(b);let lo=[9e9,9e9,9e9],hi=[-9e9,-9e9,-9e9];
- for(let i=0;i<n;i++){const q=i*14,o=i*24;for(let j=0;j<3;j++){f[i*6+j]=p[q+j];lo[j]=Math.min(lo[j],p[q+j]);hi[j]=Math.max(hi[j],p[q+j]);s[o+12+j]=Math.max(-127,Math.min(127,p[q+3+j]*127));u[o+16+j]=Math.max(0,Math.min(255,p[q+6+j]))}u[o+19]=p[q+9];u[o+20]=p[q+10]*255;u[o+21]=p[q+11]*255;u[o+22]=p[q+12];u[o+23]=p[q+13]*255}
+ const gl=GL.gl,p=makeMesh(key,detail,view),n=p.length/14,b=new ArrayBuffer(n*24),f=new Float32Array(b),s=new Int8Array(b),u=new Uint8Array(b);let lo=[9e9,9e9,9e9],hi=[-9e9,-9e9,-9e9];const pb={2:[[9e9,9e9,9e9],[-9e9,-9e9,-9e9]],3:[[9e9,9e9,9e9],[-9e9,-9e9,-9e9]]};
+ for(let i=0;i<n;i++){const q=i*14,o=i*24,B=pb[p[q+9]];for(let j=0;j<3;j++){f[i*6+j]=p[q+j];lo[j]=Math.min(lo[j],p[q+j]);hi[j]=Math.max(hi[j],p[q+j]);if(B){B[0][j]=Math.min(B[0][j],p[q+j]);B[1][j]=Math.max(B[1][j],p[q+j])}s[o+12+j]=Math.max(-127,Math.min(127,p[q+3+j]*127));u[o+16+j]=Math.max(0,Math.min(255,p[q+6+j]))}u[o+19]=p[q+9];u[o+20]=p[q+10]*255;u[o+21]=p[q+11]*255;u[o+22]=p[q+12];u[o+23]=p[q+13]*255}
  const vb=gl.createBuffer(),va=gl.createVertexArray();gl.bindVertexArray(va);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,b,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.BYTE,true,24,12);gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,24,16);gl.enableVertexAttribArray(5);gl.vertexAttribPointer(5,4,gl.UNSIGNED_BYTE,false,24,20);
  for(const a of[3,4]){gl.enableVertexAttribArray(a);gl.vertexAttribDivisor(a,1)}gl.bindVertexArray(null);
- return GL.mesh[id]={va,n,lo,hi}}
+ return GL.mesh[id]={va,n,lo,hi,pb}}
 function bindInst(m,buf,off){const gl=GL.gl;gl.bindVertexArray(m.va);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(3,4,gl.FLOAT,false,24,off);gl.vertexAttribPointer(4,2,gl.FLOAT,false,24,off+16)}
 function planes(m){const r=[];for(let i=0;i<3;i++)for(const s of[1,-1]){const p=[m[3]+s*m[i],m[7]+s*m[4+i],m[11]+s*m[8+i],m[15]+s*m[12+i]],l=Math.hypot(p[0],p[1],p[2]);r.push(p.map(v=>v/l))}return r}
 var inView=(P,x,y,z,r)=>{for(const p of P)if(p[0]*x+p[1]*y+p[2]*z+p[3]<-r)return false;return true};
