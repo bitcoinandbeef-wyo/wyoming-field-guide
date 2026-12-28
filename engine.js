@@ -96,9 +96,8 @@ void main(){int part=int(c.a*255.+.5);prt=part;lay=floor(t.z+.5);tc=vec2(t.x,255
  if((part==1&&uSea.z<.02)||(part==2&&uSea.x<.5)||(part==3&&uSea.y<.5)){gl_Position=vec4(2.,2.,2.,1.);return;}
  vec3 q=p,m=n;fsh=0.;fln=1.;
  if(uFur.y>0.){/* fur: the coat is drawn again and again, each layer a little further out, and only the hairs show */
-  fsh=float(gl_InstanceID)/uFur.y;if(part!=11&&fsh>0.){gl_Position=vec4(2.,2.,2.,1.);return;}
-  float leg=smoothstep(uGait.w*.45,uGait.w*1.15,p.y),top=smoothstep(.15,.85,n.y)*smoothstep(uGait.w*1.05,uGait.w*1.5,p.y),face=smoothstep(abs(uGz)*1.25,abs(uGz)*1.7,p.z);
-  fln=mix(.28,1.,leg)*(1.+uFur.z*top)*mix(1.,.3,face);vec3 fl=vec3(0.,-.55,-.8);fl-=n*dot(fl,n);
+  fsh=float(gl_InstanceID)/uFur.y;if(part!=11&&part!=7&&fsh>0.){gl_Position=vec4(2.,2.,2.,1.);return;}
+  float top=0.;if(part==11){float leg=smoothstep(uGait.w*.45,uGait.w*1.15,p.y),face=smoothstep(abs(uGz)*1.25,abs(uGz)*1.7,p.z);top=smoothstep(.15,.85,n.y)*smoothstep(uGait.w*1.05,uGait.w*1.5,p.y);fln=mix(.28,1.,leg)*(1.+uFur.z*top)*mix(1.,.3,face);}vec3 fl=vec3(0.,-.55,-.8);fl-=n*dot(fl,n);
   q+=(n*fsh*mix(.38,1.,top*min(1.,uFur.z))+fl*fsh*(.35+.65*fsh)*uFur.w)*uFur.x*fln;m=normalize(n+fl*fsh*uFur.w*.6);}
  if(uGait.w>0.){if(part==8&&uGz<0.&&p.y>uGait.w*1.2){gl_Position=vec4(2.,2.,2.,1.);return;}float z=abs(uGz),a=uGait.y*smoothstep(1.,.85,abs(p.z)/z),r=uGait.x+(p.x*p.z>0.?0.:3.1416),h=clamp(1.-p.y/uGait.w,0.,1.);q.z+=a*h*sin(r);q.y+=a*.45*h*max(0.,cos(r));float c=cos(uGait.z),d=sin(uGait.z);q=vec3(q.x,q.y*c+q.z*d,q.z*c-q.y*d);m=vec3(m.x,m.y*c+m.z*d,m.z*c-m.y*d);}
  if(part==5||part==6||part==10){float s=q.x<0.?-1.:1.;float a=uFlap*s*smoothstep(0.,1.,abs(q.x)*3.);float cs=cos(a),sn=sin(a);q=vec3(q.x*cs-0.*sn,q.y+abs(q.x)*sin(uFlap),q.z);}
@@ -112,15 +111,16 @@ precision highp float;precision highp sampler2DShadow;precision highp sampler2DA
 float fh3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 /* one layer of hairs: x is how much of this spot is hair, y a number that differs from hair to hair */
 vec2 strand(vec3 g,float s){vec3 i=floor(g),f=fract(g);float r=fh3(i),r2=fh3(i+17.3),r3=fh3(i+41.7);vec2 c=vec2(.3+.4*r,.3+.4*r2);float d=length(f.xy-c),len=.45+.55*r3,wd=.36*(1.-.8*s/len);return vec2(s>len?0.:smoothstep(wd,wd*.5,d),r3);}${LIGHT}
+vec2 furS(){vec3 a=abs(ln);vec3 g=a.y>a.x?vec3(lp.x,lp.z*.16,lp.y):vec3(lp.y,lp.z*.16,lp.x);float px=length(fwidth(lp));float dn=1./max(.0016*uBS,px*.9);float lod=log2(dn),l0=floor(lod),lf=lod-l0;
+  g.xy+=(texture(uMat,vec3(g.xy*9./uBS,4.)).rg-.2)*.012*uBS;vec3 g1=g*exp2(l0+1.),g2=g*exp2(l0);g1.x+=fh3(vec3(floor(g1.y),7.,floor(g1.z)))*.9;g2.x+=fh3(vec3(floor(g2.y),7.,floor(g2.z)))*.9;g1.y+=fh3(vec3(floor(g1.x),3.,floor(g1.z)))*.9;g2.y+=fh3(vec3(floor(g2.x),3.,floor(g2.z)))*.9;vec2 h0=strand(g1,fsh),h1=strand(g2,fsh);return mix(h1,h0,lf);}
 void main(){if(w.y<uClip)discard;vec3 n=normalize(N);vec3 v=normalize(uEye-w);float leafy=prt>=1&&prt<=4?1.:0.,al=1.,gl=0.;vec3 c0=col;
  if(lay>.5){float l=mod(lay-1.,32.);vec4 t=texture(uLeaf,vec3(tc,l),-.7);c0*=l>12.5&&l<13.5?mix(vec3(1.),t.rgb*2.16,.55)*1.12:t.rgb*2.16*(l>8.5&&l<12.5?.80:1.);n=normalize(n+(dot(t.rgb,vec3(.33))-.46)*vec3(uSun.x,.6,uSun.z)*.9);if(lay<32.5){al=uAlb>.5?step(.42,t.a):clamp((t.a-.45)/max(fwidth(t.a),.06)+.5,0.,1.);if(al<.08)discard;}else n=normalize(bumpN(w,n,dot(t.rgb,vec3(.33)),.0009));gl=.10;}
  else if(uBark>=0.&&prt==0){vec3 a=abs(ln);vec3 q=lp/uBS;vec3 t=(a.x>a.z?texture(uMat,vec3(q.zy,uBark)):texture(uMat,vec3(q.xy,uBark))).rgb;if(a.y>.8)t=texture(uMat,vec3(q.xz,uBark)).rgb;t*=2.28;c0*=pow(t,vec3(1.5));n=bumpN(w,n,dot(t,vec3(.33)),.004*uBS);}
- else if(prt>=7){if(prt==7||prt==10){if(prt==10&&dot(n,v)<0.)discard;vec3 t=texture(uPlum,tc,-.6).rgb;c0=pow(t,vec3(2.2))*.46;c0=mix(vec3(dot(c0,vec3(.3,.59,.11))),c0,1.12);n=bumpN(w,n,dot(t,vec3(.3,.59,.11)),.0022);gl=.07+.09*pow(1.-max(0.,dot(n,v)),3.);}else if(prt==11&&uFur.y>0.){
+ else if(prt>=7){if(prt==7||prt==10){if(prt==10&&dot(n,v)<0.)discard;vec3 t=texture(uPlum,tc,-.6).rgb;c0=pow(t,vec3(2.2))*.46;c0=mix(vec3(dot(c0,vec3(.3,.59,.11))),c0,1.12);n=bumpN(w,n,dot(t,vec3(.3,.59,.11)),.0022);if(prt==7&&uFur.y>0.){vec2 hh=furS();if(fsh>0.){al=hh.x*smoothstep(1.02,.85,fsh);if(al<.06)discard;}c0*=mix(.74,1.04,pow(fsh,.7))*(.94+.12*hh.y);}gl=.07+.09*pow(1.-max(0.,dot(n,v)),3.);}else if(prt==11&&uFur.y>0.){
   /* hairs lie along the body: cells are long from nose to tail and fine across */
-  vec3 a=abs(ln);vec3 g=a.y>a.x?vec3(lp.x,lp.z*.16,lp.y):vec3(lp.y,lp.z*.16,lp.x);float px=length(fwidth(lp));float dn=1./max(.0016*uBS,px*.9);float lod=log2(dn),l0=floor(lod),lf=lod-l0;
-  g.xy+=(texture(uMat,vec3(g.xy*9./uBS,4.)).rg-.2)*.012*uBS;vec3 g1=g*exp2(l0+1.),g2=g*exp2(l0);g1.x+=fh3(vec3(floor(g1.y),7.,floor(g1.z)))*.9;g2.x+=fh3(vec3(floor(g2.y),7.,floor(g2.z)))*.9;g1.y+=fh3(vec3(floor(g1.x),3.,floor(g1.z)))*.9;g2.y+=fh3(vec3(floor(g2.x),3.,floor(g2.z)))*.9;vec2 h0=strand(g1,fsh),h1=strand(g2,fsh);vec2 hh=mix(h1,h0,lf);
+  vec2 hh=furS();
   if(fsh>0.){al=hh.x*smoothstep(1.02,.9,fsh);if(al<.06)discard;}
-  float clump=dot(texture(uMat,vec3(vec2(g.x*3.1,g.y*2.2)/uBS,4.)).rgb,vec3(.33))*2.28;
+  float clump=dot(texture(uMat,vec3(vec2(lp.x+lp.y,lp.z*.16)*vec2(3.1,2.2)/uBS,4.)).rgb,vec3(.33))*2.28;
   c0*=mix(.5,.92,pow(fsh,.7))*(.9+.2*hh.y)*mix(1.,clamp(clump,.6,1.4),.35);c0=mix(vec3(dot(c0,vec3(.3,.59,.11))),c0,.86);c0*=uGlow>.01?.82:1.;gl=-1.;}
  else if(prt==11){vec3 a=abs(ln),q=lp/uBS;vec2 f=a.y>.62?q.xz:a.z>.72?q.xy:vec2(q.y,q.z);float t=dot(texture(uMat,vec3(f*vec2(4.6,.75),4.)).rgb,vec3(.33))*2.28,s=dot(texture(uMat,vec3(f*vec2(11.,1.6),1.)).rgb,vec3(.33))*2.28;c0*=clamp(mix(1.,t*s,.75),.4,1.6)*mix(.62,1.,smoothstep(-.95,.15,ln.y));c0=mix(vec3(dot(c0,vec3(.3,.59,.11))),c0,.70);c0*=uGlow>.01?.70:1.;gl=.012+.05*pow(1.-max(0.,dot(n,v)),3.);}else gl=prt==9?2.2:.22;}
  else if(lay<.5&&(prt==0||prt==3||prt>4)){vec3 a=abs(ln);vec2 q=a.y>.75?lp.xz:a.x>a.z?lp.zy:lp.xy;float t=dot(texture(uMat,vec3(q*7.,4.)).rgb*texture(uMat,vec3(q*vec2(31.,19.),1.)).rgb,vec3(.33))*5.2;c0*=mix(1.,t,.55);}
