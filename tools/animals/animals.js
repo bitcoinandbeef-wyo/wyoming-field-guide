@@ -1,33 +1,55 @@
 const{V,hex,ss,cl,mixc,ns,Sc}=require('./mam.js');
 /* ---------- hoofed animals. Everything in shoulder heights, then scaled ---------- */
-function ung(o,pose,cell){const H=o.H,S=new Sc(H,cell),q=a=>a.map(x=>x*H),bl=o.bl||1,by=o.by??.50,cd=(1-by)/2,bw=(o.bw||.135),g=pose==='graze',C=o.c,L=o.leg||C,k=(o.k||.09)*H,hs=o.hs||1,f=o.fat||1;
+function ung(o,pose,cell){const H=o.H,S=new Sc(H,cell),q=a=>a.map(x=>x*H),bl=o.bl||1,by=o.by??.50,cd=(1-by)/2,bw=(o.bw||.135),g=pose==='graze',C=o.c,L=o.leg||C,k=(o.k||.09)*.6*H,hs=o.hs||1,f=o.fat||1,ham=o.ham||1;
  const zs=.27*bl,zh=-.36*bl;
- S.ell(q([0,1-cd*1.0,.17*bl]),q([bw*f,cd*1.02,.26*bl]),{k,c:C,cu:o.cu});
- S.ell(q([0,1-cd*(o.sag||1.02),-.09*bl]),q([bw*1.08*f,cd*.90*(o.tuck||1),.27*bl]),{k,c:C,cu:o.cu});
- S.ell(q([0,1-cd*.80+(o.ru||0),-.33*bl]),q([bw*.98,cd*.82,.205*bl]),{k,c:C,cu:o.cu});
- S.cap(q([0,.93,.20*bl]),q([0,.90,-.22*bl]),.075*H,.07*H,{k,c:o.back||C});
- if(o.hump)S.ell(q([0,.90,(o.hz??.16)*bl]),q([bw*.74,.10+o.hump,.26*bl]),{k:k*1.3,c:o.humpc||C});
+ /* trunk: a deep ribcage, loins that rise to the flank, a rounded croup, withers over the shoulders */
+ S.ell(q([0,1-cd*1.06,.15*bl]),q([bw*f*1.04,cd*1.10,.265*bl]),{k,c:C,cu:o.cu});
+ S.ell(q([0,1-cd*(o.sag||1.0)*.96,-.10*bl]),q([bw*1.06*f,cd*.86*(o.tuck||1),.26*bl]),{k,c:C,cu:o.cu});
+ S.ell(q([0,1-cd*.78+(o.ru||0),-.34*bl]),q([bw*.97,cd*.80,.20*bl]),{k,c:C,cu:o.cu});
+ S.cap(q([0,.925,.22*bl]),q([0,.905+(o.ru||0),-.30*bl]),.062*H,.06*H,{k,c:o.back||C});
+ S.ell(q([0,.935,.25*bl]),q([bw*.46,.085,.14*bl]),{k:k*.9,c:o.back||C});
+ S.ell(q([0,by+.10,.30*bl]),q([bw*.62*f,.10,.13*bl]),{k:k*1.4,c:C,cu:o.cu});
+ /* shoulder and haunch stand out from the trunk */
+ S.ell(q([bw*.66,.745,.255*bl]),q([.062,.185,.105*bl]),{m:1,p:.32,k:k*.7,c:C});
+ S.ell(q([bw*.62,.775+(o.ru||0)*.6,-.35*bl]),q([.078*ham,.175*ham,.15*bl]),{m:1,p:-.22,k:k*.7,c:C});
+ if(o.hump)S.ell(q([0,.90,(o.hz??.16)*bl]),q([bw*.74,.10+o.hump,.26*bl]),{k:k*1.6,c:o.humpc||C});
  /* neck and head */
  const nb=q(o.nb||[0,.80,.37*bl]),hp=q(g?(o.gp||[0,.27,.86*bl]):(o.hp||[0,1.20,.66*bl])),fa=g?(o.ga??-1.12):(o.fa??-.62),fd=[0,Math.sin(fa),Math.cos(fa)],fu=[0,Math.cos(fa),-Math.sin(fa)],hl=.30*hs*H,nm=V.add(V.mix(nb,hp,.5),q(g?[0,.03,.05]:[0,-.015,o.nk??.02]));
- const at=(f,u,x=0)=>[x,hp[1]+(fd[1]*f+fu[1]*u)*hl,hp[2]+(fd[2]*f+fu[2]*u)*hl];
- S.chain([nb,nm,V.add(hp,V.mul(fd,-.02*H))],[(o.nr||.15)*H,(o.nr||.15)*.72*H,.074*hs*H],{sx:o.nsx||.62,k:k*1.1,c:o.neck||C,cu:o.neckU});
- if(o.mane)S.chain([V.add(nb,q([0,-.05,.05])),V.add(nm,q([0,-.075,.02])),V.add(hp,q([0,-.07,-.02]))],[.10*H,.075*H,.045*H],{sx:.55,k:k*.8,c:o.mane});
- S.ell(at(.10,.02),[.066*hs*H,.075*hs*H,.10*hs*H],{p:0,k:.05*H,c:o.head||C});
- S.cap(at(.12,.0),at(.86,-.05),.066*hs*H,(o.mz||.036)*hs*H,{sx:.80,k:.05*H,c:o.head||C});
- S.cap(at(.12,-.20),at(.72,-.16),.042*hs*H,.022*hs*H,{sx:.85,k:.05*H,c:o.jaw||o.head||C});
- S.ell(at(.93,-.05),[(o.mz||.036)*hs*H*.95,(o.mz||.036)*hs*H,(o.mz||.036)*hs*H*(o.mzl||.9)],{k:.025*H,c:o.nose||'#2a221d'});
- if(o.roman)S.ell(at(.62,.10),[.036*hs*H,.045*hs*H,.10*hs*H],{p:-fa,k:.05*H,c:o.head||C});
+ const at=(f,u,x=0)=>[x,hp[1]+(fd[1]*f+fu[1]*u)*hl,hp[2]+(fd[2]*f+fu[2]*u)*hl],nr=o.nr||.15;
+ S.ell(V.add(nb,q([0,-.03,-.03])),q([bw*.72,nr*1.08,.13]),{p:g?.5:-.5,k:k*1.2,c:o.neck||C,cu:o.neckU});
+ S.chain([nb,nm,V.add(hp,V.add(V.mul(fd,-.05*H),V.mul(fu,-.015*H)))],[nr*H,nr*.70*H,.060*hs*H],{sx:o.nsx||.62,k:k*1.1,c:o.neck||C,cu:o.neckU});
+ if(o.mane)S.chain([V.add(nb,q([0,-.05,.05])),V.add(nm,q([0,-.075,.02])),V.add(hp,q([0,-.15,-.07]))],[.10*H,.07*H,.03*H],{sx:.55,k:k*1.2,c:o.mane});
+ const hh=hs*H,mz=(o.mz||.036),kh=.035*H;
+ S.ell(at(.15,.0),[.060*hh,.064*hh,.098*hh],{p:-fa,k:kh,c:o.head||C});
+ S.cap(at(.16,.05),at(.88,-.012),.050*hh,mz*.80*hh,{sx:.80,k:kh*.8,c:o.head||C});
+ S.cap(at(.18,-.05),at(.88,-.075),.058*hh,mz*.95*hh,{sx:.68,k:kh*.8,c:o.head||C});
+ S.ell(at(.24,-.10,.040*hh),[.026*hh,.050*hh,.062*hh],{m:1,p:-fa,k:kh*.8,c:o.head||C});
+ S.ell(at(.25,.105,.044*hh),[.020*hh,.016*hh,.036*hh],{m:1,p:-fa,k:kh*.6,c:o.head||C});
+ S.cap(at(.12,-.21),at(.76,-.175),.040*hh,.020*hh,{sx:.8,k:kh,c:o.jaw||o.head||C});
+ S.ell(at(.93,-.045),[mz*hh*.70,mz*hh*.98,mz*hh*(o.mzl||.9)*.55],{p:-fa,k:.012*H,c:o.nose||'#2a221d',w:2.5});
+ if(o.roman)S.ell(at(.62,.10),[.036*hh,.045*hh,.10*hh],{p:-fa,k:.05*H,c:o.head||C});
  if(o.beard){const b=at(.42,-.16),l=.17*H*o.beard;S.chain([b,[0,b[1]-l*.55,b[2]-.015*H],[0,b[1]-l,b[2]-.035*H]],[.050*H,.032*H,.007*H],{k:.05*H,c:o.beardc||C})}
  if(o.bell){const b=at(.02,-.24);S.chain([b,[0,b[1]-.12*H,b[2]-.01*H]],[.026*H,.013*H],{k:.04*H,c:C})}
- /* legs, a natural uneven stance */
- const lr=o.lr||1,hoof=o.hoof||'#241d18',st=g?.035:.018,lw=bw*.68;
- for(const s of[1,-1]){const z=s*st,Z=zs+z*1.4,ky=by*.60,b=(y,zz,x=lw)=>q([s*x,y,zz]);
-  S.cap(b(.74,Z+.05,bw*.66),b(by+.03,Z+.015,bw*.66),.085*H,.052*lr*H,{k:k*.9,c:C});
-  S.chain([b(by+.03,Z+.015,bw*.66),b(ky,Z+.03),b(ky*.80,Z+.028),b(.085,Z+.018),b(.045,Z+.03)],[.050*lr*H,.033*lr*H,.026*lr*H,.022*lr*H,.024*lr*H],{k:.02*H,c:L});
-  S.cap(b(.030,Z+.036),b(.016,Z+.052),.025*lr*H,.022*lr*H,{k:.006*H,c:hoof});
-  const Y=zh-z*1.6;S.cap(b(.78,Y+.02,bw*.60),b(by+.10,Y+.075,bw*.74),.115*(o.ham||1)*H,.088*(o.ham||1)*H,{k:k*.9,c:C});
-  S.chain([b(by+.10,Y+.075,bw*.74),b(by+.0,Y+.02,bw*.72),b(by*.66,Y-.095),b(by*.56,Y-.092),b(.085,Y-.055),b(.045,Y-.04)],[.080*(o.ham||1)*H,.058*lr*H,.033*lr*H,.027*lr*H,.0235*lr*H,.025*lr*H],{k:.022*H,c:L});
-  S.cap(b(.030,Y-.033),b(.016,Y-.016),.026*lr*H,.023*lr*H,{k:.006*H,c:hoof})}
+ /* legs: muscle above, then bone, with the joints showing. The two sides stand a little apart, as a resting animal's do */
+ const lr=o.lr||1,hoof=o.hoof||'#241d18',st=g?.045:.032,lw=bw*.62,kj=.012*H;
+ for(const s of[1,-1]){const z=s*st,Z=zs+z*1.3,ky=by*.58,b=(y,zz,x=lw)=>q([s*x,y,zz]),J=(y,zz,r,x=lw)=>S.ell(b(y,zz,x),q(r.map(v=>v*lr)),{k:kj,c:L});
+  /* fore: upper arm, forearm, knee, cannon, fetlock, pastern, hoof */
+  S.cap(b(.72,Z+.055,bw*.70),b(by+.035,Z-.02,bw*.66),.088*H,.060*lr*H,{k:k*.8,c:C});
+  S.chain([b(by+.035,Z-.02,bw*.66),b(by-.07,Z+.0,lw*1.02),b(ky+.03,Z+.018)],[.058*lr*H,.046*lr*H,.031*lr*H],{sx:.82,k:.02*H,c:L});
+  J(ky,Z+.024,[.027,.040,.033]);
+  S.chain([b(ky-.03,Z+.02),b(.115,Z+.012)],[.0235*lr*H,.0215*lr*H],{k:kj,c:L});
+  J(.098,Z+.008,[.025,.030,.029]);
+  S.cap(b(.085,Z+.012),b(.042,Z+.036),.0215*lr*H,.023*lr*H,{k:kj,c:L});
+  S.cap(b(.027,Z+.040),b(.015,Z+.064),.0265*lr*H,.021*lr*H,{k:.005*H,c:hoof});
+  /* hind: thigh, gaskin, hock with its point, cannon, fetlock, pastern, hoof */
+  const Y=zh-z*1.5,hy=by*.70;
+  S.cap(b(.80,Y+.03,bw*.58),b(by+.07,Y+.095,bw*.72),.118*ham*H,.084*ham*H,{k:k*.8,c:C});
+  S.chain([b(by+.07,Y+.095,bw*.72),b(by-.045,Y+.03,lw*1.04),b(hy+.035,Y-.082)],[.078*ham*H,.056*lr*H,.032*lr*H],{sx:.8,k:.022*H,c:L});
+  J(hy,Y-.092,[.027,.044,.036]);S.cap(b(hy+.01,Y-.112),b(hy+.075,Y-.118),.017*lr*H,.013*lr*H,{k:kj,c:L});
+  S.chain([b(hy-.035,Y-.088),b(.118,Y-.052)],[.027*lr*H,.023*lr*H],{k:kj,c:L});
+  J(.100,Y-.050,[.026,.031,.030]);
+  S.cap(b(.086,Y-.046),b(.042,Y-.022),.022*lr*H,.024*lr*H,{k:kj,c:L});
+  S.cap(b(.027,Y-.018),b(.015,Y+.006),.027*lr*H,.0215*lr*H,{k:.005*H,c:hoof})}
  const ty=1-cd*.45+(o.ru||0),tl=o.tail||.09;S.chain([q([0,ty,-.515*bl]),q([0,ty-tl*.4,-.545*bl]),q([0,ty-tl,-.545*bl])],[.032*H,(o.tr||.026)*H,(o.te||.012)*H],{k:.03*H,c:o.tailc||C});
  S.H=H;S.bl=bl;S.A={at,hp,fd,fu,hl,hs,zs,zh,by,bw,q};
  const er=.0145*(o.er||1)*hs*H*1.15,ex=o.ex||.86;if(!o.late)S.eye2(at(.21,.09,.066*hs*H*ex*.94),{r:.02*H,fd,...o.eye});
@@ -73,19 +95,20 @@ A.mtngoat=(p,c)=>{const H=.98,W='#e9e4d6',S=ung({eye:{r:.0190,iris:'#4a3018',rin
  S.fs=16/H;S.fur=q=>.020*H*ss(.16,.32,q[1]/H)*ss(.62,.40,Math.abs(q[2]/H-0)-.0)+.003*H;
  for(const s of[1,-1])S.tube([[.030,.07,.0],[.045,.17,.02],[.055,.25,.06],[.06,.30,.115]].map(a=>p==='graze'?hd(S,s*a[0],a[1]*.94+a[2]*.33+.01,a[2]*.94-a[1]*.33):hd(S,s*a[0],a[1],a[2])),[.021,.016,.010,.003],t=>mixc('#26201c','#0f0d0c',t),8,10,4,.06);return S};
 /* ---------- bears and cat ---------- */
-function bear(o,p,c){const H=o.H,S=new Sc(H*1.3,c),q=a=>a.map(x=>x*H),C=o.c,g=p==='graze',k=.13*H;
+function bear(o,p,c){const H=o.H,S=new Sc(H*1.3,c),q=a=>a.map(x=>x*H),C=o.c,g=p==='graze',k=.095*H;
+ S.both(s=>{S.ell(q([s*.19,.66,.33]),q([.10,.22,.16]),{k:k*.6,c:C});S.ell(q([s*.19,.64,-.50]),q([.12,.24,.20]),{k:k*.6,c:C})});
  S.ell(q([0,.68,.22]),q([.235,.27,.33]),{k,c:C});S.ell(q([0,.64,-.16]),q([.25,.29,.38]),{k,c:C});S.ell(q([0,.68,-.50]),q([.235,.27,.26]),{k,c:C});
  if(o.hump)S.ell(q([0,.93,.30]),q([.13,.14,.19]),{k:k*1.2,c:o.humpc||C});
  const nb=q([0,.72,.46]),hp=q(g?[0,.40,.92]:[0,.86,.88]),fa=g?-.95:-.24,fd=[0,Math.sin(fa),Math.cos(fa)],fu=[0,Math.cos(fa),-Math.sin(fa)],at=(f,u,x=0)=>[x,hp[1]+(fd[1]*f+fu[1]*u)*H,hp[2]+(fd[2]*f+fu[2]*u)*H];
  S.chain([nb,V.mix(nb,hp,.55),hp],[.23*H,.185*H,.14*H],{sx:.92,k,c:C});S.ell(at(.03,.0),q([.135*(o.hw||1),.13,.145]),{k:.06*H,c:o.head||C});S.both(s=>S.ell(at(.0,-.04,s*.075*H),q([.065,.075,.08]),{k:.05*H,c:o.head||C}));
  const d=o.dish||0;S.cap(at(.10,-.035-d*.4),at(.27,-.055-d*.2),.072*H,.047*H,{sx:.92,k:(d?.028:.06)*H,c:o.muz||C});S.ell(at(.315,-.035-d*.2),q([.030,.026,.022]),{k:.012*H,c:'#17120f'});
  for(const s of[1,-1]){const z=s*.045,b=(x,y,zz)=>q([s*x,y,zz]);
-  S.chain([b(.15,.66,.36+z),b(.17,.38,.36+z),b(.165,.15,.35+z),b(.165,.075,.38+z)],[.15*H,.105*H,.082*H,.080*H],{k:.06*H,c:o.leg||C});S.ell(b(.168,.050,.425+z),q([.078,.052,.105]),{k:.03*H,c:o.paw||o.leg||C});
-  S.chain([b(.14,.62,-.50-z),b(.175,.40,-.42-z),b(.165,.18,-.56-z),b(.165,.07,-.55-z)],[.19*H,.125*H,.080*H,.072*H],{k:.07*H,c:o.leg||C});S.ell(b(.168,.048,-.47-z),q([.074,.050,.135]),{k:.03*H,c:o.paw||o.leg||C});
+  S.chain([b(.15,.66,.36+z),b(.17,.38,.36+z),b(.165,.15,.35+z),b(.165,.075,.38+z)],[.15*H,.108*H,.080*H,.078*H],{k:.04*H,c:o.leg||C});S.ell(b(.168,.050,.425+z),q([.078,.052,.105]),{k:.03*H,c:o.paw||o.leg||C});
+  S.chain([b(.14,.62,-.50-z),b(.175,.40,-.42-z),b(.165,.18,-.56-z),b(.165,.07,-.55-z)],[.19*H,.125*H,.078*H,.072*H],{k:.045*H,c:o.leg||C});S.ell(b(.168,.048,-.47-z),q([.074,.050,.135]),{k:.03*H,c:o.paw||o.leg||C});
   for(let i=0;i<5;i++){const x=.168+(i-2)*.030,cl=o.claw||.05;S.tube([b(x,.045,.51+z),b(x,.036,.53+z+cl*.5),b(x,.008,.535+z+cl)],[.010*H,.008*H,.002*H],o.clawc||'#2a221c',8,5,2);S.tube([b(x,.040,-.355-z),b(x,.010,-.345-z+cl*.35)],[.009*H,.002*H],o.clawc||'#2a221c',8,5,2)}}
  S.ell(q([0,.72,-.765]),q([.045,.055,.05]),{k:.05*H,c:C});S.H=H;S.at=at;
- S.eye2(at(.135,.035,.075*H*(o.hw||1)),{fd:[0,-.25,1],hv:[.62,.12,.77],shape:'r',pw:.42,open:.88,iris:'#3a2314',tilt:-.12,...o.eye});S.both(s=>S.ear(at(-.04,.10,s*.095*H*(o.hw||1)),[s*.45,1,-.1],[s*.2,.1,1],(o.earl||.105)*H,.055*H,o.earc||C,'#4a3a2e',null,.32));
- S.fs=(o.fs||20)/H;S.fur=o.fur??.012*H;return S}
+ S.eye2(at(.135,.035,.075*H*(o.hw||1)),{fd:[0,-.25,1],hv:[.62,.12,.77],shape:'r',pw:.42,open:.88,iris:'#3a2314',tilt:-.12,...o.eye});S.both(s=>S.ear(at(-.04,.10,s*.095*H*(o.hw||1)),[s*.45,1,-.1],[s*.2,.1,1],(o.earl||.105)*H*.8,.075*H,o.earc||C,'#4a3a2e',null,.5));
+ S.fs=(o.fs||20)/H;S.fur=(o.fur??.012*H)*.5;return S}
 A.blackbear=(p,c)=>{const S=bear({eye:{r:.0125,ring:null,lid:'#0c0908'},H:.85,c:'#1d1916',head:'#1f1a17',muz:'#8a6746',claw:.012,clawc:'#0f0c0a',earl:.13,fur:.008},p,c);return S};
 A.grizzly=(p,c)=>{const S=bear({eye:{r:.0135,ring:null,lid:'#1d140e'},H:1.0,c:'#6b4c33',humpc:'#8a6847',head:'#7a5a3d',muz:'#8a6a4a',leg:'#3f2c20',paw:'#35251b',hump:1,dish:.05,hw:1.12,claw:.055,clawc:'#cdbb98',earl:.095,fur:.016},p,c);S.pat=(q,n,k)=>V.mix(k,hex('#b08f66'),ss(-.1,.8,n[1])*ss(.45,.8,q[1])*(.35+.5*ns(q[0]*9,q[1]*5,q[2]*9)));return S};
 A.cougar=(p,c)=>{const H=.70,C='#b08a5e',S=new Sc(H*1.5,c),q=a=>a.map(x=>x*H),k=.12*H,W='#ebe0cc';

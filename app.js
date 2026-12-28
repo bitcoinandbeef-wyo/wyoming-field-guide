@@ -72,7 +72,7 @@ function shootTrees(){if(impMonth===S.month)return;impMonth=S.month;const n=GL.i
   gl.uniformMatrix4fv(u.uVP,false,M4.mul(M4.ortho(x,(hi-lo)/2*1.005,1,200),M4.look([0,c,100],[0,0,-1])));gl.bindBuffer(gl.ARRAY_BUFFER,GL.one);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,0,1,0,1]),gl.DYNAMIC_DRAW);bindInst(m,GL.one,0);barkOf(u,k);drawGroup(u,k,m,1,season(k,S.month),REC[k].h,0)});
  gl.uniform1f(u.uAlb,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D_ARRAY,GL.imp);gl.generateMipmap(gl.TEXTURE_2D_ARRAY)}
 /* Wide shadow map: redrawn only when you have moved on or the sun has */
-let s2=null;
+let s2=null,mbl=[0,0,0,0];
 function wideShadow(L){const key=[S.month,Math.round(L.dir[0]*60),Math.round(L.dir[1]*60)].join();if(s2&&s2.key===key&&Math.hypot(S.x-s2.x,S.z-s2.z)<22)return s2.m;
  const R=260,c=[S.x+S.dir[0]*90,heightAt(S.x,S.z),S.z+S.dir[2]*90],m=M4.mul(M4.ortho(R,R,1,1500),M4.look(V.mad(c,L.dir,700),V.mul(L.dir,-1)));let miss=false;
  gl.bindFramebuffer(gl.FRAMEBUFFER,GL.sh2F);gl.viewport(0,0,2048,2048);gl.clear(gl.DEPTH_BUFFER_BIT);const{p,u}=GL.P.depth;gl.useProgram(p);bindPics(u);gl.uniformMatrix4fv(u.uVP,false,m);gl.uniform1f(u.uTime,0);gl.uniform1f(u.uFlap,0);gl.uniform1f(u.uBank,0);
@@ -116,7 +116,7 @@ function render(t){
   if(!lake)look:for(const r of[12,30,70,150,300,600,1100,1800])for(const o of[0,-.3,.3]){const x=S.x+Math.sin(S.yaw+o)*r,z=S.z-Math.cos(S.yaw+o)*r;if(Math.abs(x)>7500||Math.abs(z)>7500||sdAt(x,z)>-6)continue;const y=heightAt(x,z);if(Math.abs(heightAt(x+25,z)-y)+Math.abs(heightAt(x,z+25)-y)<.08&&S.y>y+.2){lake={x,z,y};break look}}}
  if(lake){const rw=w>>1,rh=h>>1;reflTarget(rw,rh);const RM=new Float32Array([1,0,0,0,0,-1,0,0,0,0,1,0,0,2*lake.y,0,1]),V0=M4.mul(vp,RM),r3=RM.slice();r3[13]=0;gl.bindFramebuffer(gl.FRAMEBUFFER,GL.rF);gl.viewport(0,0,rw,rh);gl.clearColor(...L.fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);scene(V0,[S.x,2*lake.y-S.y,S.z],planes(V0),M4.mul(M4.look([0,0,0],dir),r3),lake.y-.4,true,M4.mul(vpF,RM),planes(M4.mul(vpF,RM)));gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
  const post=ql>0?postTarget(w,h):null,glow=post&&!post.bad;gl.bindFramebuffer(gl.FRAMEBUFFER,glow?post.msF:null);gl.viewport(0,0,w,h);gl.disable(gl.SCISSOR_TEST);gl.clearColor(L.fog[0],L.fog[1],L.fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- scene(vp,eye,P,M4.look([0,0,0],dir),NOCLIP,false,vpF,PF);if(glow)postDraw(post);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
+ scene(vp,eye,P,M4.look([0,0,0],dir),NOCLIP,false,vpF,PF);if(glow){/* a little blur in the direction the view is turning or travelling */const c1=x=>Math.max(-.02,Math.min(.02,x)),m=mbl,dy=Math.atan2(Math.sin(S.yaw-m[0]),Math.cos(S.yaw-m[0])),mv=Math.hypot(S.x-m[2],S.z-m[3]);postDraw(post,REDUCE||window.__hold||mv>40?null:[c1(-dy/fv*H/W*.45),c1((S.pitch-m[1])/fv*.45),c1(mv*.004)]);mbl=[S.yaw,S.pitch,S.x,S.z]}gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
  specimen(dpr,t);gl.bindVertexArray(null)}
 function birds(u,t,P){gl.uniform1f(u.uSnowC,0);gl.uniform1f(u.uBark,-1);S.birds=[];const one=new Float32Array(6);
  flutter(S.x,S.z,S.month,t);const V=[];for(const b of birdAll()){if(!visible(b.k,S.month))continue;const d=Math.hypot(b.x-S.x,b.z-S.z);if(d>560)continue;const q=birdAt(b,t),far=b.mode==='soar'?540:b.k==='swan'||b.k==='crane'?300:130;q.d=Math.hypot(q.x-S.x,q.y-S.y,q.z-S.z);if(q.d>far*62/S.fov||!inView(P,q.x,q.y,q.z,2))continue;q.b=b;V.push(q)}
@@ -285,6 +285,7 @@ function setMonth(m){S.month=m;document.querySelectorAll('#months button').forEa
 MON.forEach((m,i)=>{const b=el('button',null,m);b.setAttribute('aria-label',MONTH[i]);b.onclick=()=>setMonth(i+1);$('#months').append(b)});
 $('#hour').oninput=e=>{S.hour=+e.target.value;const h=Math.floor(S.hour),mm=Math.round((S.hour-h)*60);$('#hourt').textContent=((h+11)%12+1)+':'+String(mm).padStart(2,'0')+(h<12?' am':' pm')};
 $('#fly').onclick=()=>setFly(!S.fly);$('#zoom').onclick=()=>setZoom(S.zoom?62:18);$('#listBtn').onclick=()=>openList(!$('#list').classList.contains('open'));$('#lclose').onclick=()=>openList(false);
+{const K=$('#keys'),B=$('#keysBtn'),show=v=>{K.hidden=!v;B.setAttribute('aria-pressed',v);store.set('keys',v?1:0)};B.onclick=()=>show(K.hidden);$('#kclose').onclick=()=>show(false);show(!!store.get('keys',innerWidth>=900?1:0));addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='?'||e.key.toLowerCase()==='h')show(K.hidden)})}
 $('#names').onclick=()=>{S.labels=S.labels===false;$('#names').setAttribute('aria-pressed',S.labels!==false)};
 /* Birds and mammals near you call from where they are: nearer is louder, left is left. A mammal call (w) has its months
    and how often it is given, so elk bugle in autumn and squirrels scold all year. */
