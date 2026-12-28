@@ -22,7 +22,7 @@ const fall=k=>{const R=REC[k];const c=hex(R&&R.fall||'#b89a58');return[c[0]/255*
 function light(){const h=S.hour,half=6+1.75*Math.cos((S.month-6)/12*TAU),a=Math.PI/2*(1+(h-13)/half),el=Math.sin(a)*lerp(.55,.95,(half-4.2)/3.55),e=Math.max(-.12,el);const dir=V.norm([Math.cos(a)*.95,Math.max(.045,e),.42]);const day=smooth(-.05,.35,e),low=smooth(.45,.02,e);
  const sun=[lerp(2.5,2.6,1-low)*day,lerp(1.25,2.35,1-low)*day,lerp(.55,2.05,1-low)*day];
  const sky=[lerp(.08,.33,day),lerp(.10,.42,day),lerp(.18,.60,day)].map((v,i)=>v*[lerp(1,1.1,low),1,lerp(1,.9,low)][i]);const gnd=[.20*day+.03,.175*day+.035,.12*day+.04];
- const fog=[lerp(.46,.95,low)*day+.02,lerp(.62,.56,low)*day+.03,lerp(.86,.42,low)*day+.07],zen=[lerp(.055,.10,low)*day+.006,lerp(.17,.16,low)*day+.01,lerp(.52,.38,low)*day+.03];
+ const fog=[lerp(.46,.95,low)*day+.02,lerp(.62,.56,low)*day+.03,lerp(.86,.42,low)*day+.07],zen=[lerp(.040,.10,low)*day+.006,lerp(.165,.16,low)*day+.01,lerp(.62,.40,low)*day+.03];
  return{dir,sun,sky,gnd,fog,zen}}
 /* ---------- quality ---------- */
 const QL=[{dpr:.8,mid:60,tree:480,near:32,herb:26,hn:7,shr:26,sage:80,grass:0,sh:false},{dpr:1,mid:120,refl:1,tree:820,near:42,herb:38,hn:9,shr:60,sage:130,grass:130,sh:true},{dpr:1.5,mid:170,refl:1,sh2:1,tree:1250,near:55,herb:52,hn:12,shr:110,sage:210,grass:210,sh:true}];
@@ -60,6 +60,9 @@ function setLight(u,L,fogD=1){gl.uniform3fv(u.uSun,L.dir);gl.uniform3fv(u.uSunC,
 function drawGroup(u,k,m,n,sea,h,sway){gl.uniform4fv(u.uSea,sea);gl.uniform3fv(u.uFall,fall(k));gl.uniform1f(u.uH,h);gl.uniform1f(u.uSway,sway);gl.drawArraysInstanced(gl.TRIANGLES,0,m.n,n)}
 function plantUniforms(k){const R=REC[k];return R?[R.h,R.kind==='tre'?.10:R.kind==='con'?(R.h>2?.12:.01):R.fungi?0:R.h*.055]:[1,0]}
 const NOCLIP=-1e6;
+/* The paths of the animals nearest you, for the trails and prints they leave */
+let TRK=[new Float32Array(72),new Float32Array(72),0];const HOOF={elk:1,muledeer:1,pronghorn:1,moose:1,bison:1,bighorn:1,mtngoat:1};
+function setTrk(u){if(!u['uTrk[0]'])return;gl.uniform4fv(u['uTrk[0]'],TRK[0]);gl.uniform4fv(u['uTrkP[0]'],TRK[1]);gl.uniform1i(u.uTrkN,ql>0?TRK[2]:0)}
 function bindPics(u){const b=(n,T,tg,x)=>{if(u[n]==null)return;gl.activeTexture(gl.TEXTURE0+x);gl.bindTexture(tg,T);gl.uniform1i(u[n],x)};const T2=gl.TEXTURE_2D,TA=gl.TEXTURE_2D_ARRAY;b('uShadow',GL.shT,T2,0);b('uMapA',GL.mapA,T2,1);b('uMapN',GL.mapN,T2,2);b('uHt',GL.ht,T2,3);b('uShadow2',GL.sh2T,T2,4);b('uMat',GL.mat,TA,5);b('uLeaf',GL.leaf,TA,6);b('uSky',GL.sky,T2,7);b('uImp',GL.imp,TA,8);b('uRefl',GL.rT||GL.sky,T2,9);b('uPlum',GL.sky,T2,9);b('uHf',GL.hf,T2,10);b('uPh',GL.ph,T2,11);b('uPf',GL.pf,T2,12);b('uFN',GL.fN,T2,13)}
 function barkOf(u,k,sc=1){const B=BARK[k];gl.uniform1f(u.uBark,B?B[0]:-1);gl.uniform1f(u.uBS,B?B[1]*sc:1)}
 /* Far trees: photograph each near tree from the side */
@@ -94,7 +97,7 @@ function render(t){
  const setup=(u,V0,E,clip)=>{gl.uniformMatrix4fv(u.uVP,false,V0);if(u.uEye)gl.uniform3fv(u.uEye,E);setLight(u,L);gl.uniform1f(u.uClip,clip);if(u.uSM)gl.uniformMatrix4fv(u.uSM,false,sm);if(u.uSM2)gl.uniformMatrix4fv(u.uSM2,false,sm2);gl.uniform1f(u.uShOn,shv);bindPics(u);if(u.uTime)gl.uniform1f(u.uTime,t);if(u.uHalf)gl.uniform1f(u.uHalf,WORLD.HALF);if(u.uSnow)gl.uniform1f(u.uSnow,snowY);if(u.uGreen)gl.uniform1f(u.uGreen,green);if(u.uZen)gl.uniform3fv(u.uZen,L.zen)};
  let lake=null;
  /* One picture of the world: used for the view and, upside down, for still lakes */
- const K=[1.5,1.9,2.4][ql];const scene=(V0,E,PP,rot,clip,mirror,VF,PF)=>{const gp=GL.P.terrain,ground=(V,p)=>{gl.useProgram(gp.p);setup(gp.u,V,E,clip);gl.uniform1f(gp.u.uIce,ice);gl.uniform3f(gp.u.uRes,w,h,!mirror&&lake?1:0);gl.uniform1f(gp.u.uReflY,lake?lake.y:0);if(mirror){gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,GL.sky)}drawGround(pickPatches(E,p,mirror?1.1:K))};
+ const K=[1.5,1.9,2.4][ql];const scene=(V0,E,PP,rot,clip,mirror,VF,PF)=>{const gp=GL.P.terrain,ground=(V,p)=>{gl.useProgram(gp.p);setup(gp.u,V,E,clip);gl.uniform1f(gp.u.uIce,ice);setTrk(gp.u);gl.uniform3f(gp.u.uRes,w,h,mirror?-1:lake?1:0);gl.uniform1f(gp.u.uReflY,lake?lake.y:0);if(mirror){gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,GL.sky)}drawGround(pickPatches(E,p,mirror?1.1:K))};
   /* far country and sky first, on their own depth range, then everything within a mile */
   ground(VF,PF);{const{p,u}=GL.P.sky;gl.useProgram(p);gl.uniformMatrix4fv(u.uIVP,false,M4.inv(M4.mul(pr,rot)));setLight(u,L);gl.uniform1f(u.uTime,t);gl.uniform3fv(u.uZen,L.zen);bindPics(u);if(mirror){gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,GL.sky)}gl.depthFunc(gl.LEQUAL);gl.bindVertexArray(GL.sv||(GL.sv=gl.createVertexArray()));gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS)}gl.clear(gl.DEPTH_BUFFER_BIT);
   if(!mirror)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
@@ -104,24 +107,27 @@ function render(t){
   {const{p,u}=GL.P.imp;gl.useProgram(p);setup(u,V0,E,clip);gl.uniform1f(u.uSnowC,sc);for(const g of groups){if(g.l!==2)continue;const B=GL.impBox[g.k];gl.uniform4f(u.uBox,B[0],B[1],B[2],0);gl.uniform1f(u.uLay,B[3]);bindInst({va:GL.qv},GL.ib,g.o);gl.drawArraysInstanced(gl.TRIANGLES,0,6,g.n)}}
   gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   ground(V0,PP);
-  if(!mirror&&Q.grass&&S.y-heightAt(S.x,S.z)<14){const{p,u}=GL.P.grass;gl.useProgram(p);setup(u,V0,E,clip);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);{const T=S.target||S.auto,h=T&&T.h||0;gl.uniform4f(u.uTgt,T?T.x:0,T?T.z:0,Math.max(.1,Math.min(1,h*.9)),T&&h&&h<1.1&&Math.hypot(T.x-S.x,T.z-S.z)<(T.b?20:7)?1:0)}
+  if(!mirror&&Q.grass&&S.y-heightAt(S.x,S.z)<14){const{p,u}=GL.P.grass;gl.useProgram(p);setup(u,V0,E,clip);setTrk(u);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);{const T=S.target||S.auto,h=T&&T.h||0;gl.uniform4f(u.uTgt,T?T.x:0,T?T.z:0,Math.max(.1,Math.min(1,h*.9)),T&&h&&h<1.1&&Math.hypot(T.x-S.x,T.z-S.z)<(T.b?20:7)?1:0)}
    const ring=(n,R,R0,big,va,cn)=>{gl.uniform1i(u.uN,n);gl.uniform1f(u.uR,R);gl.uniform1f(u.uR0,R0);gl.uniform1f(u.uBig,big);gl.bindVertexArray(va);gl.drawArraysInstanced(gl.TRIANGLES,0,cn,n*n)};ring(Q.grass,Q.grass*.1,0,1,GL.gv,GL.gn);ring(Math.round(Q.grass*.86),Q.grass*.33,Q.grass*.07,1.55,GL.gv2,GL.gn2);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)}
 };
  /* still water: mirror the scene about the nearest lake in view */
- if(Q.refl&&ice<1){let bd=900;for(const l of LAKES){const d=Math.max(0,Math.hypot(l.x-S.x,l.z-S.z)-Math.max(l.rx,l.rz));if(d<bd&&S.y>l.y+.2&&inView(P,l.x,l.y,l.z,Math.max(l.rx,l.rz)*1.2)){bd=d;lake=l}}}
+ if(Q.refl&&ice<1){let bd=900;for(const l of LAKES){const d=Math.max(0,Math.hypot(l.x-S.x,l.z-S.z)-Math.max(l.rx,l.rz));if(d<bd&&S.y>l.y+.2&&inView(P,l.x,l.y,l.z,Math.max(l.rx,l.rz)*1.2)){bd=d;lake=l}}
+  /* long lakes: look for still water in front of you */
+  if(!lake)look:for(const r of[12,30,70,150,300,600,1100,1800])for(const o of[0,-.3,.3]){const x=S.x+Math.sin(S.yaw+o)*r,z=S.z-Math.cos(S.yaw+o)*r;if(Math.abs(x)>7500||Math.abs(z)>7500||sdAt(x,z)>-6)continue;const y=heightAt(x,z);if(Math.abs(heightAt(x+25,z)-y)+Math.abs(heightAt(x,z+25)-y)<.08&&S.y>y+.2){lake={x,z,y};break look}}}
  if(lake){const rw=w>>1,rh=h>>1;reflTarget(rw,rh);const RM=new Float32Array([1,0,0,0,0,-1,0,0,0,0,1,0,0,2*lake.y,0,1]),V0=M4.mul(vp,RM),r3=RM.slice();r3[13]=0;gl.bindFramebuffer(gl.FRAMEBUFFER,GL.rF);gl.viewport(0,0,rw,rh);gl.clearColor(...L.fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);scene(V0,[S.x,2*lake.y-S.y,S.z],planes(V0),M4.mul(M4.look([0,0,0],dir),r3),lake.y-.4,true,M4.mul(vpF,RM),planes(M4.mul(vpF,RM)));gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
- gl.viewport(0,0,w,h);gl.disable(gl.SCISSOR_TEST);gl.clearColor(L.fog[0],L.fog[1],L.fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- scene(vp,eye,P,M4.look([0,0,0],dir),NOCLIP,false,vpF,PF);
+ const post=ql>0?postTarget(w,h):null,glow=post&&!post.bad;gl.bindFramebuffer(gl.FRAMEBUFFER,glow?post.msF:null);gl.viewport(0,0,w,h);gl.disable(gl.SCISSOR_TEST);gl.clearColor(L.fog[0],L.fog[1],L.fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ scene(vp,eye,P,M4.look([0,0,0],dir),NOCLIP,false,vpF,PF);if(glow)postDraw(post);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
  specimen(dpr,t);gl.bindVertexArray(null)}
 function birds(u,t,P){gl.uniform1f(u.uSnowC,0);gl.uniform1f(u.uBark,-1);S.birds=[];const one=new Float32Array(6);
  flutter(S.x,S.z,S.month,t);const V=[];for(const b of birdAll()){if(!visible(b.k,S.month))continue;const d=Math.hypot(b.x-S.x,b.z-S.z);if(d>560)continue;const q=birdAt(b,t),far=b.mode==='soar'?540:b.k==='swan'||b.k==='crane'?300:130;q.d=Math.hypot(q.x-S.x,q.y-S.y,q.z-S.z);if(q.d>far*62/S.fov||!inView(P,q.x,q.y,q.z,2))continue;q.b=b;V.push(q)}
  V.sort((a,b)=>a.d-b.d);V.length=Math.min(V.length,ql>1?48:ql?34:22);for(const q of V){const b=q.b,m=getMesh(b.k,1,q.fly?'fly':'');if(!m){GL.missing=true;continue}const s=birdScale(b);q.s=s;S.birds.push(q);one.set([q.x,q.y,q.z,s,q.rot,1]);gl.bindBuffer(gl.ARRAY_BUFFER,GL.one);gl.bufferData(gl.ARRAY_BUFFER,one,gl.DYNAMIC_DRAW);bindInst(m,GL.one,0);bindPlum(u,b.k);gl.uniform1f(u.uFlap,q.flap);gl.uniform1f(u.uBank,q.bank);drawGroup(u,b.k,m,1,[0,0,1,0],1,0)}}
 /* Mammals: P is the view for the main picture, or nothing when drawing their shadows */
+const many=new Float32Array(6*40);
 function mams(u,t,P){const one=new Float32Array(6);if(P){gl.uniform1f(u.uSnowC,0)}roam(S.x,S.z,S.month);const cap=P?(ql>1?70:ql?50:30):14,V=[];let n=0;
  for(const b of mamAll()){const dx=b.x-S.x,dz=b.z-S.z,I=MAMI[b.k],s=mamScale(b),far=P?Math.min(900,(I[0]>.65?420:60+I[0]*260)*62/S.fov):I[0]>.3?55:18;if(dx*dx+dz*dz>(far+12)*(far+12)||!mamHere(b,S.month))continue;const q=mamAt(b,t);q.d=Math.hypot(q.x-S.x,q.y-S.y,q.z-S.z);if(q.d>far||P&&!inView(P,q.x,q.y+I[0]*.6,q.z,I[0]*2.2))continue;q.b=b;V.push(q)}
- V.sort((a,b)=>a.d-b.d);if(V.length>cap)V.length=cap;if(P){const a=V.find(q=>BY[q.b.k].g==='small'&&q.d<20);S.auto=a?{x:a.x,z:a.z,h:Math.max(.12,MAMI[a.b.k][0]*.45),b:a.b}:null}
+ V.sort((a,b)=>a.d-b.d);if(V.length>cap)V.length=cap;if(P){let nT=0;for(const q of V){if(nT>15||q.d>70)break;const b=q.b,I=MAMI[b.k],sc=mamScale(b),hf=HOOF[b.k]?0:1;for(let i=0;i<3;i++){const a=b.p[i],c=b.p[(i+1)%3];TRK[0].set([a[0],a[1],c[0],c[1]],nT*4);TRK[1].set([Math.max(.12,I[1]*sc*1.25),(hf?.15:.078)*I[0]*sc,hf,Math.max(.12,Math.min(.4,I[0]*.32))],nT*4);nT++}}TRK[2]=nT;const a=V.find(q=>BY[q.b.k].g==='small'&&q.d<20);S.auto=a?{x:a.x,z:a.z,h:Math.max(.12,MAMI[a.b.k][0]*.45),b:a.b}:null}
  for(const q of V){const b=q.b,I=MAMI[b.k],s=mamScale(b)*(1+(BY[b.k].big?.55*smooth(25,130,q.d):.5*smooth(6,40,q.d))*smooth(25,55,S.fov));
-  const m=mamMesh(b.k,mamCoat(b.k,S.month)||(b.graze&&I[5]?'graze':''),1);if(!m)continue;const A=BYM[b.k].ant;q.bare=A&&(!b.male||!inR(A,S.month));q.s=s;if(P)S.birds.push(q);one.set([q.x,q.y,q.z,s,q.rot,.92+b.seed*.16]);gl.bindBuffer(gl.ARRAY_BUFFER,GL.one);gl.bufferData(gl.ARRAY_BUFFER,one,gl.DYNAMIC_DRAW);bindInst(m,GL.one,0);drawMam(u,m,b.k,q);n++}
+  const px=q.d*S.fov/62,fur=P?(ql>1?(px<14?24:px<32?14:px<70?7:0):ql?(px<12?12:px<30?6:0):0):0,m=mamMesh(b.k,mamCoat(b.k,S.month)||(b.graze&&I[5]?'graze':''),P&&ql>0&&px<22?2:1);if(!m)continue;q.fur=fur;const A=BYM[b.k].ant;q.bare=A&&(!b.male||!inR(A,S.month));q.s=s;if(P)S.birds.push(q);for(let i=0;i<=fur;i++)many.set([q.x,q.y,q.z,s,q.rot,.92+b.seed*.16],i*6);gl.bindBuffer(gl.ARRAY_BUFFER,GL.one);gl.bufferData(gl.ARRAY_BUFFER,many.subarray(0,(fur+1)*6),gl.DYNAMIC_DRAW);bindInst(m,GL.one,0);drawMam(u,m,b.k,q);n++}
  gl.uniform4f(u.uGait,0,0,0,0)}
 /* ---------- close-up window ---------- */
 const spin={a:.5,e:.18,z:1,drag:0};
@@ -131,8 +137,8 @@ function specimen(dpr,t){const qz=S.quizModel&&$('#qspec'),box=qz||$('#spec');if
  const lo=m.lo,hi=m.hi,ct=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2];if(R.focus)ct[1]=R.focus[0];const wide=M0||Bk.fish?1.14:Bk.g==='bird'||Bk.g==='fungi'?1.02:.86,rad=R.focus?R.focus[1]:Math.max((hi[1]-lo[1])/2*1.04,Math.hypot(hi[0]-lo[0],hi[2]-lo[2])/2*wide/Math.min(1.45,w/h)),f=.5,D=rad/Math.tan(f/2)*1.12*spin.z,e=spin.e,d=[-Math.sin(spin.a)*Math.cos(e),-Math.sin(e),-Math.cos(spin.a)*Math.cos(e)],eye=V.mad(ct,d,-D),vp=M4.mul(M4.persp(f,w/h,D*.02,D*4+rad*4),M4.look(eye,d));
  const{p,u}=GL.P.inst;gl.useProgram(p);gl.uniformMatrix4fv(u.uVP,false,vp);gl.uniform3fv(u.uEye,eye);const side=V.norm(V.add(V.add(V.mul(d,-.75),[0,.85,0]),V.mul(V.cross(d,[0,1,0]),-.75)));
  setLight(u,{dir:side,sun:[1.75,1.66,1.5],sky:[.46,.50,.52],gnd:[.30,.29,.24],fog:[1,1,1]},0);gl.uniform1f(u.uShOn,0);gl.uniform1f(u.uTime,t);gl.uniform1f(u.uSnowC,0);gl.uniform1f(u.uGlow,.06);gl.uniform1f(u.uFlap,v==='fly'?Math.sin(t*3)*.28+.08:0);gl.uniform1f(u.uBank,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,GL.shT);bindPics(u);gl.uniform1f(u.uClip,NOCLIP);gl.uniform1f(u.uAlb,0);barkOf(u,vw?'x':k);if(BIRD[k])bindPlum(u,k);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
- const one=new Float32Array([0,0,0,1,0,1]);gl.bindBuffer(gl.ARRAY_BUFFER,GL.one);gl.bufferData(gl.ARRAY_BUFFER,one,gl.DYNAMIC_DRAW);bindInst(m,GL.one,0);
- const fr=v==='fruit',fl=v==='flower',aut=v==='fall',B=Bk;if(M0){drawMam(u,m,k,{});gl.uniform4f(u.uGait,0,0,0,0)}else drawGroup(u,k,m,1,B.g==='fungi'||B.g==='camp'||B.fish?[1,1,1,0]:B.g==='bird'?[1,1,1,0]:v==='close'?[!B.fr||S.closeFl?1:0,S.closeFl?0:1,1,0]:[fl?1:0,fr||B.g==='tree'&&R.kind==='con'?1:0,1,aut?1:0],R.h,0);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.disable(gl.SCISSOR_TEST);if(qz){if(qz.width!==w||qz.height!==h){qz.width=w;qz.height=h}qz.getContext('2d').drawImage(cv,0,cv.height-h,w,h,0,0,w,h)}}
+ const SF=M0&&ql>0?28:0,one=new Float32Array(6*(SF+1));for(let i=0;i<=SF;i++)one.set([0,0,0,1,0,1],i*6);gl.bindBuffer(gl.ARRAY_BUFFER,GL.one);gl.bufferData(gl.ARRAY_BUFFER,one,gl.DYNAMIC_DRAW);bindInst(m,GL.one,0);
+ const fr=v==='fruit',fl=v==='flower',aut=v==='fall',B=Bk;if(M0){drawMam(u,m,k,{fur:SF});gl.uniform4f(u.uGait,0,0,0,0)}else drawGroup(u,k,m,1,B.g==='fungi'||B.g==='camp'||B.fish?[1,1,1,0]:B.g==='bird'?[1,1,1,0]:v==='close'?[!B.fr||S.closeFl?1:0,S.closeFl?0:1,1,0]:[fl?1:0,fr||B.g==='tree'&&R.kind==='con'?1:0,1,aut?1:0],R.h,0);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.disable(gl.SCISSOR_TEST);if(qz){if(qz.width!==w||qz.height!==h){qz.width=w;qz.height=h}qz.getContext('2d').drawImage(cv,0,cv.height-h,w,h,0,0,w,h)}}
 function quizView(k){const v=views(BY[k]).find(x=>!isPic(x[0]));return v?v[0]:''}
 const REDUCE=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ---------- movement ---------- */

@@ -74,7 +74,10 @@ var mamScale=b=>{const h=MAMI[b.k][0];return b.sz*(h<.25?1.8:h<.6?1.3:1)*(BYM[b.
 var inYear=(r,m)=>!r||(r[0]<=r[1]?m>=r[0]&&m<=r[1]:m>=r[0]||m<=r[1]);
 var mamHere=(b,m)=>inYear(BYM[b.k].v,m)&&inYear(b.m,m);
 var mamCoat=(k,m)=>BYM[k].white&&inYear(BYM[k].white,m)?'white':'';
-function drawMam(u,m,k,q){const gl=GL.gl,I=MAMI[k];gl.uniform1f(u.uBS,I[0]*(I[0]<.6?1.5:1.15));gl.uniform4f(u.uGait,q.phase||0,(q.amp||0)*I[1]*.55,q.pitch||0,I[1]);gl.uniform1f(u.uGz,q.bare?-I[2]:I[2]);gl.uniform4f(u.uSea,1,1,1,0);gl.uniform1f(u.uH,1);gl.uniform1f(u.uSway,0);gl.uniform1f(u.uFlap,0);gl.uniform1f(u.uBank,0);gl.uniform1f(u.uBark,-1);gl.drawElementsInstanced(gl.TRIANGLES,m.n,m.ix,0,1)}
+/* Coat: hair length in metres, how much longer it stands along the back, how far it lies over */
+const FUR={elk:[.03,.9,1.2],muledeer:[.024,.5,1.2],pronghorn:[.022,.8,1.1],moose:[.04,1.3,1.2],bison:[.05,1.6,1],bighorn:[.028,.4,1.1],mtngoat:[.08,.8,1.3],blackbear:[.05,.3,1.3],grizzly:[.06,.55,1.25],cougar:[.014,.2,1.2],wolf:[.05,1.1,1.2],coyote:[.04,1,1.2],redfox:[.036,.8,1.2],bobcat:[.026,.4,1.2],porcupine:[.09,1.2,.6],beaver:[.028,.3,1.3],badger:[.045,.6,1.3],marmot:[.035,.4,1.2]};
+var furOf=k=>FUR[k]||[Math.max(.008,MAMI[k][0]*.07),.5,.9];
+function drawMam(u,m,k,q){const gl=GL.gl,I=MAMI[k],F=furOf(k),n=q.fur|0;gl.uniform4f(u.uFur,F[0],n,F[1],F[2]);gl.uniform1f(u.uBS,I[0]*(I[0]<.6?1.5:1.15));gl.uniform4f(u.uGait,q.phase||0,(q.amp||0)*I[1]*.55,q.pitch||0,I[1]);gl.uniform1f(u.uGz,q.bare?-I[2]:I[2]);gl.uniform4f(u.uSea,1,1,1,0);gl.uniform1f(u.uH,1);gl.uniform1f(u.uSway,0);gl.uniform1f(u.uFlap,0);gl.uniform1f(u.uBank,0);gl.uniform1f(u.uBark,-1);gl.drawElementsInstanced(gl.TRIANGLES,m.n,m.ix,0,n?n+1:1);gl.uniform4f(u.uFur,0,0,0,0)}
 /* ---------- pictures for the pages ---------- */
 /* Latitude and longitude to a point on the relief picture: 250 m to a unit, from UTM zone 12 */
 function mapXY(la,lo){const a=6378137,e2=.00669438,k=.9996,R=Math.PI/180,p=la*R,l=(lo+111)*R,ep=e2/(1-e2),N=a/Math.sqrt(1-e2*Math.sin(p)**2),T=Math.tan(p)**2,C=ep*Math.cos(p)**2,x=l*Math.cos(p),M=a*((1-e2/4-3*e2*e2/64)*p-(3*e2/8+3*e2*e2/32)*Math.sin(2*p)+(15*e2*e2/256)*Math.sin(4*p));return[(500000+k*N*(x+(1-T+C)*x**3/6)-470000)/250,(4985000-k*(M+N*Math.tan(p)*(x*x/2+(5-T)*x**4/24)))/250]}
